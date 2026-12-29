@@ -224,6 +224,22 @@ function syncRoomUi(){
   b.title=ar?"مشاركة الروم أو الخروج منها":"Share or leave this room";
   b.setAttribute("aria-label",b.title);
 }
+/* Language toggle: Rooms-only labels the shared applyLanguage
+   does not know (lobby button, catalog glyph, difficulty
+   aria-label) plus room button/panel, resynced every toggle so
+   nothing stays in the previous language. */
+function syncLanguageUi(){
+  const ar=lang==="ar";
+  const btn=document.getElementById("lobbyBtn");
+  if(btn) btn.textContent=ar?"الاسم والروم":"Name & room";
+  const cat=document.getElementById("catalogBtn");
+  if(cat) cat.textContent=ar?"؟":"?";
+  const diff=document.getElementById("difficulty");
+  if(diff) diff.setAttribute("aria-label",ar?"مستوى الكمبيوتر":"Computer level");
+  syncRoomUi();
+  if(document.getElementById("roomOverlay")?.classList.contains("open"))
+    roomPanelText();
+}
 function roomPanelText(){
   const ar=lang==="ar", code=standaloneRoomCode;
   const set=(id,t)=>{const el=document.getElementById(id); if(el) el.textContent=t;};
@@ -381,10 +397,8 @@ function initLobby(){
       const nm=enteredName||cleanName(nameEl.value);
       exitRoom(); connectRoom(nm,"",""); }); };
   document.getElementById("langBtn")?.addEventListener("click",()=>{
-    setTimeout(()=>{ syncRoomUi();
-      if(document.getElementById("roomOverlay")?.classList.contains("open"))
-        roomPanelText(); },0); });
-  syncRoomUi();
+    setTimeout(()=>syncLanguageUi(),0); });
+  syncLanguageUi();
   document.getElementById("lobbyStart").onclick=()=>{
     const ar=lang==="ar", nm=cleanName(nameEl.value), code=codeEl.value.replace(/\D/g,"");
     if(!nm){ errEl.textContent=ar?"اكتب اسمك الأول يا نجم.":"Enter your name first, champ."; return; }
@@ -432,9 +446,15 @@ html = html.replaceAll(`transport:"free4talk",roomCode:""`,
   `transport:"rooms",roomCode:standaloneRoomCode`);
 replaceOnce(`typeof F4T!=="undefined"&&F4T.active?"Free4Talk":L10n().room+" "+MP.roomCode`,
   `L10n().room+" "+standaloneRoomCode`, "room label");
+/* Lobby (MP null) hudmeta fell back to mode meta with no room
+   code, so toggling language in the lobby made the footer code
+   vanish. Append it whenever a room code exists. */
+replaceOnce(`    : L10n().meta[mode]);`,
+  `    : L10n().meta[mode]+(standaloneRoomCode?" \u00b7 "+L10n().room+" "+standaloneRoomCode:""));`,
+  "lobby footer room code");
 replaceOnce(`if(BUILD==="free4talk"&&window.parent!==window){`,
   `if(BUILD==="free4talk"){ /* Rooms: wait for the shared table */`, "no solo fallback");
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.3 -->\n<title>`);
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.4 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

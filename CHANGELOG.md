@@ -2,6 +2,19 @@
 
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
+## 3.3.4 — 2026-12-29 (live)
+
+Live at https://domino.mohfarouk.workers.dev/
+(`/api/health` returns `proto: 1`, `version: "3.3.4"`).
+
+- Language toggle now resyncs every Rooms label: the
+  name-and-room button, help glyph, and computer-level
+  accessibility label follow Arabic/English immediately.
+- The footer room code no longer vanishes after toggling
+  language in the lobby.
+- No game logic, rules, sound, layout, lobby, controller,
+  leaver, or share-panel behavior changed.
+
 ## 3.3.3 — 2026-12-29 (live)
 
 Live at https://domino.mohfarouk.workers.dev/

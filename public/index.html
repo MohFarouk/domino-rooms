@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" type="image/png" href="icon.png">
-<!-- Generated from approved Free4Talk index sha256:38162d152c8652c940eca57b0d05c0fefa5134f43065cffea44f82944abe62c2; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.3 -->
+<!-- Generated from approved Free4Talk index sha256:38162d152c8652c940eca57b0d05c0fefa5134f43065cffea44f82944abe62c2; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.4 -->
 <title>Domino</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -2440,6 +2440,22 @@ function syncRoomUi(){
   b.title=ar?"مشاركة الروم أو الخروج منها":"Share or leave this room";
   b.setAttribute("aria-label",b.title);
 }
+/* Language toggle: Rooms-only labels the shared applyLanguage
+   does not know (lobby button, catalog glyph, difficulty
+   aria-label) plus room button/panel, resynced every toggle so
+   nothing stays in the previous language. */
+function syncLanguageUi(){
+  const ar=lang==="ar";
+  const btn=document.getElementById("lobbyBtn");
+  if(btn) btn.textContent=ar?"الاسم والروم":"Name & room";
+  const cat=document.getElementById("catalogBtn");
+  if(cat) cat.textContent=ar?"؟":"?";
+  const diff=document.getElementById("difficulty");
+  if(diff) diff.setAttribute("aria-label",ar?"مستوى الكمبيوتر":"Computer level");
+  syncRoomUi();
+  if(document.getElementById("roomOverlay")?.classList.contains("open"))
+    roomPanelText();
+}
 function roomPanelText(){
   const ar=lang==="ar", code=standaloneRoomCode;
   const set=(id,t)=>{const el=document.getElementById(id); if(el) el.textContent=t;};
@@ -2597,10 +2613,8 @@ function initLobby(){
       const nm=enteredName||cleanName(nameEl.value);
       exitRoom(); connectRoom(nm,"",""); }); };
   document.getElementById("langBtn")?.addEventListener("click",()=>{
-    setTimeout(()=>{ syncRoomUi();
-      if(document.getElementById("roomOverlay")?.classList.contains("open"))
-        roomPanelText(); },0); });
-  syncRoomUi();
+    setTimeout(()=>syncLanguageUi(),0); });
+  syncLanguageUi();
   document.getElementById("lobbyStart").onclick=()=>{
     const ar=lang==="ar", nm=cleanName(nameEl.value), code=codeEl.value.replace(/\D/g,"");
     if(!nm){ errEl.textContent=ar?"اكتب اسمك الأول يا نجم.":"Enter your name first, champ."; return; }
@@ -4205,7 +4219,7 @@ function render(){
     ? `${L10n().firstTo} · ${L10n().room+" "+standaloneRoomCode}`+
       (MP.cfg.teams&&MP.teamBlockRule?` · ${MP.teamBlockRule==="hands"?L10n().lockHands:L10n().lockHand}`:"")+
       (MP.viewers.length?` · 👁 ${MP.viewers.length}`:"")
-    : L10n().meta[mode]);
+    : L10n().meta[mode]+(standaloneRoomCode?" · "+L10n().room+" "+standaloneRoomCode:""));
   document.getElementById("modenote").textContent=L10n().meta[mode];
   const e=ends();
   const phaseNow=MP?MP.phase:G?G.phase:null;

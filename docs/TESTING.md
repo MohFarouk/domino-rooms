@@ -21,7 +21,7 @@ deployment does not depend on it:
 - `boundary-client.test.js` - generated client carries the
   leaver-grace/round-boundary seat rules and matches the current
   Free4Talk source hash, so it cannot silently go stale.
-- `proto-name.test.js` - PROTO=1 accept/reject and client/server
+- `proto-name.test.js` - PROTO=2 accept/reject and client/server
   name-cleaning parity (Arabic, emoji, control/HTML characters).
 - `lobby-ready.test.js` - READY queued once and flushed on socket
   open, lobby button visibility, short-screen lobby clipping.
@@ -37,12 +37,13 @@ regressions, they do not replace real-room play.
 
 With two real devices/networks:
 
-1. `GET /api/health` returns `proto: 1` and the expected version.
+1. `GET /api/health` returns `proto: 2` and the expected version.
 2. Create a room; join by code and by share link; name-only entry
    with the code prefilled.
 3. Play 2/3/4 modes and vs computer; check hand privacy from the
    guest and spectator seats; spectator hears game sound.
 4. Phone portrait/landscape layout; Arabic and English.
-5. Reconnect after refresh/drop; owner leave/return pauses and
+5. Reconnect after refresh/drop; owner refresh reclaim, owner
+   leave takeover by controller/seated player, and
    resumes; guest leave: 60-second grace, computer finishes the
    hand as Computer, seat opens only at the round boundary.

@@ -5,7 +5,7 @@ function fakeRoom() {
   const store = new Map(), sockets = [];
   const ctx = { storage: {
       get: async k => store.get(k), put: async (k, v) => store.set(k, v),
-      setAlarm: async () => {}, deleteAll: async () => store.clear() },
+      setAlarm: async () => {}, delete: async k => store.delete(k), deleteAll: async () => store.clear() },
     getWebSockets: () => sockets };
   return { room: new DominoRoom(ctx, {}), store, sockets };
 }
@@ -24,7 +24,7 @@ test("room code claim is exclusive", async () => {
 });
 test("broker routes intent to owner and hand only to its player", async () => {
   const { room, store, sockets } = fakeRoom();
-  store.set("meta", { code: "123456", ownerId: "owner", expiresAt: Date.now() + 60000,
+  store.set("meta", { code: "123456", ownerId: "owner", ownerEpoch: 1, expiresAt: Date.now() + 60000,
     identities: {} });
   const owner = fakeSocket({ id: "owner", name: "Farouk", role: "OWNER", windowStart: Date.now(), count: 0 });
   const guest = fakeSocket({ id: "guest", name: "Ahmed", role: "GUEST", windowStart: Date.now(), count: 0 });
@@ -34,10 +34,10 @@ test("broker routes intent to owner and hand only to its player", async () => {
     data: { type: "INTENT", action: "play", tile: "6-6" } }));
   assert.equal(owner.sent.length, 1); assert.equal(viewer.sent.length, 0);
   await room.webSocketMessage(owner, JSON.stringify({ cmd: "MESSAGE", to: "guest",
-    data: { type: "HAND", recipientId: "guest", hand: [[6, 6]] } }));
+    data: { type: "HAND", ownerEpoch: 1, recipientId: "guest", hand: [[6, 6]] } }));
   assert.equal(guest.sent.at(-1).data.hand[0][0], 6); assert.equal(viewer.sent.length, 0);
   await room.webSocketMessage(guest, JSON.stringify({ cmd: "MESSAGE", to: "viewer",
-    data: { type: "STATE", state: { hand: null } } }));
+    data: { type: "STATE", ownerEpoch: 1, state: { hand: null } } }));
   assert.equal(viewer.sent.length, 0);
   assert.equal(guest.sent.at(-1).error, "owner_only");
 });
@@ -49,5 +49,5 @@ test("v3.3 claim validates code and health reports version", async () => {
   assert.equal(bad.status, 400);
   const worker = (await import("../src/worker.js")).default;
   const health = await worker.fetch(new Request("https://x/api/health"), {});
-  assert.equal((await health.json()).version, "3.3.9");
+  assert.equal((await health.json()).version, "3.4.0");
 });

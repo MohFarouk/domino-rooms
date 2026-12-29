@@ -42,7 +42,7 @@ test("health: network failure retries, only proto mismatch blocks", async () => 
   assert.equal(health.status, 200);
   assert.equal(health.headers.get("cache-control"), "no-store");
   const body = await health.json();
-  assert.deepEqual([body.ok, body.proto], [true, 1]);
+  assert.deepEqual([body.ok, body.proto], [true, 2]);
 });
 
 test("READY: resent exactly once on every socket open, queue first", () => {

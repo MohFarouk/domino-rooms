@@ -106,6 +106,7 @@ const roomsLateCss = `
   .team-card h4{margin:0 0 8px;text-align:center;color:#ffe9a8;font-size:16px}
   .team-player{display:block;width:100%;box-sizing:border-box;margin:6px 0!important;min-height:44px;padding:8px 10px!important;border-radius:11px!important;text-align:center;font-size:16px!important;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
   .team-player .f4t-name{width:auto!important;height:auto!important;padding:0;background:transparent;border:0;box-shadow:none;color:inherit;font:inherit;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  .manage-badge.device{background:#5a4632;color:#f0dcae}
   .team-player.selected{background:#b08d57!important;color:#241b10!important;border-color:#ffe9a8!important;box-shadow:0 0 0 2px rgba(255,233,168,.35)}
   @media (max-width:380px){.team-grid{grid-template-columns:1fr}.manage-row{grid-template-columns:32px minmax(0,1fr)}.manage-row>button{grid-column:2;grid-row:auto;justify-self:start}}
   /* Late Rooms phone header/lobby + restart (Farouk) */
@@ -236,8 +237,13 @@ const roomPanel = `<div class="room-overlay" id="roomOverlay" role="dialog" aria
 replaceOnce(`<div class="catalog-overlay"`, roomPanel + `<div class="catalog-overlay"`, "room panel");
 
 const adapter = String.raw`
-const ROOMS_PROTO=1;
+const ROOMS_PROTO=2;
 let enteredName="", roomSocket=null, roomQueue=[], roomNames={}, roomReconnectTimer=null, roomRetryMs=1500, roomConnectSeq=0, roomFailStreak=0;
+let roomDeviceGroups={}, roomEpoch=0, roomSnapSeq=0, roomSnapSig="", roomSnapAt=0, roomSnapTimer=null, roomPendingRestore=null;
+let roomSnapAckSeq=0, roomSnapPending=null, roomSnapRetryTimer=null, roomSnapRetryMs=1200;
+const roomDeviceId=(()=>{ try{ let d=localStorage.getItem("classicDominoDevice");
+  if(!d){ d=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
+    localStorage.setItem("classicDominoDevice",d); } return d; }catch(e){ return ""; } })();
 try{ enteredName=cleanName(localStorage.getItem("classicDominoName")||""); }catch(e){}
 const playerName=()=>cleanName(enteredName)||(lang==="ar"?"انت":"You");
 const teamJoin=()=>lang==="ar"?" و ":" and ";
@@ -288,7 +294,7 @@ async function connectRoom(name,code,ownerToken){
       roomRetryMs=Math.min(roomRetryMs*2,15000); return; }
     const proto=location.protocol==="https:"?"wss:":"ws:";
     const ws=new WebSocket(proto+"//"+location.host+"/ws?proto="+ROOMS_PROTO+"&code="+encodeURIComponent(code)+
-      "&name="+encodeURIComponent(name)+(saved?"&token="+encodeURIComponent(saved):""));
+      "&name="+encodeURIComponent(name)+(saved?"&token="+encodeURIComponent(saved):"")+(roomDeviceId?"&device="+encodeURIComponent(roomDeviceId):""));
     roomSocket=ws; let opened=false;
     ws.onopen=()=>{ opened=true; roomRetryMs=1500; roomFailStreak=0; document.getElementById("lobbyOverlay").classList.remove("open");
       history.replaceState(null,"",roomShareUrl(code)); syncRoomUi();
@@ -298,13 +304,34 @@ async function connectRoom(name,code,ownerToken){
          for this socket. Queue flush first, READY exactly once. */
       if(!q.some(m=>m.cmd==="READY")) q.unshift({cmd:"READY"});
       q.forEach(m=>ws.send(JSON.stringify(m)));
+      if(roomSnapPending) roomsSnapshotSend();
       f4tRoleToast((ar?"كود الروم ":"Room code ")+code); };
     ws.onmessage=ev=>{
       let data; try{ data=JSON.parse(ev.data); }catch(e){ return; }
       if(data.cmd==="ME"&&data.reconnectToken)
         sessionStorage.setItem("dominoRoomToken:"+code,data.reconnectToken);
-      if(data.cmd==="PARTICIPANT_LIST"&&Array.isArray(data.participants))
-        data.participants.forEach(p=>{ if(p&&p.id&&p.name) roomNames[p.id]=cleanName(p.name); });
+      if(data.cmd==="ME"){
+        roomEpoch=data.ownerEpoch||roomEpoch;
+        if(data.snapshot||data.ownerReclaim) roomPendingRestore=data;
+        f4tOnMessage({source:window.parent,origin:location.origin,data});
+        if(roomPendingRestore){ const pend=roomPendingRestore; roomPendingRestore=null;
+          roomsRestoreOwner(pend,code); }
+        return; }
+      if(data.cmd==="OWNER_ELECTED"){ roomsTakeover(data,code); return; }
+      if(data.cmd==="OWNER_CHANGED"){ roomsOwnerChanged(data); return; }
+      if(data.cmd==="SNAPSHOT_ACK"){ roomsSnapshotAck(data); return; }
+      if(data.cmd==="SNAPSHOT_REJECTED"){ roomsSnapshotRejected(data); return; }
+      if(data.cmd==="PARTICIPANT_LIST"&&Array.isArray(data.participants)){
+        roomDeviceGroups={};
+        data.participants.forEach(p=>{ if(p&&p.id&&p.name) roomNames[p.id]=cleanName(p.name);
+          if(p&&p.id&&p.deviceGroup) roomDeviceGroups[p.id]=p.deviceGroup; });
+        if(data.ownerEpoch) roomEpoch=data.ownerEpoch;
+        if(typeof F4T!=="undefined"&&F4T.me&&data.ownerId&&!F4T.owner)
+          F4T.ownerId=data.ownerId;
+        const manageOpen=document.getElementById("manageOverlay")?.classList.contains("open");
+        f4tOnMessage({source:window.parent,origin:location.origin,data});
+        if(manageOpen&&typeof f4tRenderManage==="function") f4tRenderManage();
+        return; }
       if(data.cmd==="ERROR"){ err.textContent=ar?"الروم مش متاحة، اتأكد من الكود.":"Room unavailable, check the code.";
         document.getElementById("lobbyOverlay").classList.add("open"); return; }
       f4tOnMessage({source:window.parent,origin:location.origin,data});
@@ -403,8 +430,13 @@ async function copyRoomText(text,okMsg){
    name, and reopen the lobby with an empty code. A new room
    then connects straight from here. */
 function exitRoom(){
-  roomConnectSeq++; clearTimeout(roomReconnectTimer);
+  roomConnectSeq++; clearTimeout(roomReconnectTimer); clearTimeout(roomSnapTimer); clearTimeout(roomSnapRetryTimer); roomSnapPending=null; roomSnapAckSeq=0;
   const ws=roomSocket; roomSocket=null;
+  /* Explicit leave: tell the broker at once so a successor is
+     elected immediately instead of after the refresh grace. */
+  if(ws&&ws.readyState===1){ try{ ws.send(JSON.stringify({cmd:"LEAVE"})); }catch(e){} }
+  try{ if(standaloneRoomCode) localStorage.removeItem("dominoRoomSnapshot:"+standaloneRoomCode); }catch(e){}
+  roomSnapSig=""; roomDeviceGroups={};
   if(ws){ ws.onclose=null; ws.onmessage=null; ws.onerror=null;
     try{ ws.close(1000,"leave"); }catch(e){} }
   roomQueue=[]; roomNames={}; roomFailStreak=0; roomRetryMs=1500;
@@ -422,7 +454,7 @@ function exitRoom(){
       started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},
       myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,
       lobbyInfo:null,lobbySig:"",roster:[],managePending:null,teamOrder:[],privateHand:null,
-      helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,
+      helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,roomsEpoch:0,roomsRestored:false,graceDeadlines:{},redealDeadline:null,
       sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,
       intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false});
   }
@@ -451,6 +483,227 @@ function roomLeaveArmed(btn,action){
     return;
   }
   action();
+}
+
+/* Owner takeover (Rooms only): the engine device snapshots the
+   authoritative table to the broker escrow and to its own
+   localStorage. Refresh reclaim restores the same seat and game.
+   If the owner stays away past the grace or leaves explicitly,
+   the broker elects the controller, else the earliest seated
+   player, and only that device receives the snapshot. Epoch
+   fencing stops a replaced owner broadcasting again. */
+function roomsSerializeState(st){
+  if(!st) return null;
+  const copy=JSON.parse(JSON.stringify(st,(k,v)=>v instanceof Set?[...v]:v));
+  return copy;
+}
+function roomsDeserializeState(copy){
+  if(!copy) return null;
+  const st=JSON.parse(JSON.stringify(copy));
+  if(Array.isArray(st.voids)) st.voids=st.voids.map(v=>new Set(v||[]));
+  if(st.promotion&&Array.isArray(st.promotion.approvals))
+    st.promotion.approvals=new Set(st.promotion.approvals);
+  if(st.cfg&&st.mode&&typeof MP_CFG!=="undefined"&&MP_CFG[st.mode]) st.cfg=MP_CFG[st.mode];
+  return st;
+}
+function roomsSnapshotObject(){
+  if(typeof F4T==="undefined"||!F4T.owner||!F4T.me) return null;
+  const seatedIds=MP?MP.players.filter(p=>p.participantId&&!p.ai).map(p=>p.participantId):[];
+  const playerIds=Object.keys(F4T.choices||{}).filter(id=>F4T.choices[id]==="player");
+  return {v:1,savedAt:Date.now(),snapSeq:roomSnapSeq+1,mode:mode,modeKey:F4T.modeKey,
+    lobby:!!F4T.lobby,started:!!F4T.started,controllerId:F4T.controllerId,
+    controlReturnTo:F4T.controlReturnTo||null,choices:{...(F4T.choices||{})},
+    myChoice:F4T.myChoice,teamOrder:[...(F4T.teamOrder||[])],gameSeq:F4T.gameSeq||0,
+    seenIntents:{...(F4T.seenIntents||{})},seenIntentQueue:[...(F4T.seenIntentQueue||[])],
+    graceDeadlines:{...(F4T.graceDeadlines||{})},
+    redealDeadline:F4T.redealDeadline||null,
+    seatedIds:seatedIds,playerIds:playerIds,
+    mp:roomsSerializeState(MP),g:roomsSerializeState(G)};
+}
+/* Snapshot ACK discipline: a snapshot counts as escrowed only
+   when the broker confirms its epoch and snapSeq. Until then the
+   exact pending snapshot is resent with backoff, including after
+   a socket reconnect. A newer table state supersedes it with a
+   higher snapSeq. Stale rejection carries the stored sequence so
+   the engine jumps above it and resends current state at once. */
+function roomsSnapshotSend(){
+  if(!roomSnapPending) return;
+  if(typeof F4T==="undefined"||!F4T.owner||
+     roomSnapPending.epoch!==(roomEpoch||F4T.ownerEpoch)){
+    roomSnapPending=null; clearTimeout(roomSnapRetryTimer); return; }
+  if(roomSocket&&roomSocket.readyState===1){
+    try{ roomSocket.send(JSON.stringify({cmd:"SNAPSHOT",
+      epoch:roomSnapPending.epoch,snapSeq:roomSnapPending.snapSeq,
+      snapshot:roomSnapPending.snapshot})); }catch(e){}
+  }
+  clearTimeout(roomSnapRetryTimer);
+  roomSnapRetryTimer=setTimeout(()=>{ roomsSnapshotSend();
+    roomSnapRetryMs=Math.min(roomSnapRetryMs*2,8000); },roomSnapRetryMs);
+}
+function roomsSnapshotAck(data){
+  if(!data||!Number.isInteger(data.snapSeq)) return;
+  if(roomSnapPending&&data.epoch!==roomSnapPending.epoch) return;
+  roomSnapAckSeq=Math.max(roomSnapAckSeq,data.snapSeq);
+  if(roomSnapPending&&data.snapSeq>=roomSnapPending.snapSeq){
+    roomSnapPending=null; roomSnapRetryMs=1200;
+    clearTimeout(roomSnapRetryTimer); }
+}
+function roomsSnapshotRejected(data){
+  if(!roomSnapPending||!data) return;
+  if(data.error==="stale_snapshot"){
+    roomSnapSeq=Math.max(roomSnapSeq,data.storedSnapSeq||0,
+      roomSnapPending.snapSeq);
+    roomSnapPending=null; roomSnapSig=""; roomSnapAt=0;
+    clearTimeout(roomSnapRetryTimer); roomsSnapshotTick(); return; }
+  /* stale_epoch / owner_only: this device is no longer the
+     engine. Stop retrying; takeover messages drive the UI. */
+  roomSnapPending=null; clearTimeout(roomSnapRetryTimer);
+}
+function roomsSnapshotTick(){
+  if(typeof F4T==="undefined"||!F4T.owner||!F4T.me||!standaloneRoomCode) return;
+  const snap=roomsSnapshotObject(); if(!snap) return;
+  const sig=JSON.stringify([snap.mode,snap.lobby,snap.controllerId,snap.choices,
+    snap.teamOrder,snap.mp&&snap.mp.revision,snap.mp&&snap.mp.phase,
+    snap.g&&snap.g.chain&&snap.g.chain.length,snap.g&&snap.g.phase,
+    snap.g&&snap.g.hands&&snap.g.hands.map(h=>h.length).join(","),snap.mp&&snap.mp.turn,snap.mp&&snap.mp.scores,snap.g&&snap.g.turn,snap.g&&snap.g.scores]);
+  if(sig===roomSnapSig) return;
+  const wait=Math.max(0,600-(Date.now()-roomSnapAt));
+  if(wait){ clearTimeout(roomSnapTimer);
+    roomSnapTimer=setTimeout(()=>{ roomSnapSig=""; roomsSnapshotTick(); },wait); return; }
+  roomSnapSig=sig; roomSnapAt=Date.now(); roomSnapSeq=snap.snapSeq;
+  try{ localStorage.setItem("dominoRoomSnapshot:"+standaloneRoomCode,JSON.stringify(snap)); }catch(e){}
+  roomSnapPending={epoch:roomEpoch||F4T.ownerEpoch,
+    snapSeq:snap.snapSeq,snapshot:snap};
+  roomSnapRetryMs=1200; roomsSnapshotSend();
+}
+function roomsArmGrace(id,deadline){
+  const seat=MP?MP.players.findIndex(p=>p.participantId===id):-1;
+  if(seat<0||!MP.players[seat].vacant) return;
+  clearTimeout(F4T.graceTimers[id]);
+  F4T.graceDeadlines=F4T.graceDeadlines||{};
+  F4T.graceDeadlines[id]=deadline;
+  F4T.graceTimers[id]=setTimeout(()=>{
+    delete F4T.graceTimers[id]; delete F4T.graceDeadlines[id];
+    if(!MP||!MP.players[seat]||!MP.players[seat].vacant||
+       MP.players[seat].participantId!==id) return;
+    const boundary=MP.phase==="roundEnd"||MP.phase==="matchEnd";
+    MP.players[seat]={...MP.players[seat],participantId:null,
+      vacant:false,openSeat:boundary,pendingOpenSeat:!boundary,
+      boundaryOpenSeat:boundary,ai:true,name:"AI"};
+    MP.revision++; f4tEnsureController();
+    if(MP.phase==="vote") f4tAiVote();
+    f4tMaybeWaitingPlayer(); mpProceed();
+  },Math.max(0,deadline-Date.now()));
+}
+function roomsRestore(snap,previousOwnerId){
+  if(!snap||typeof F4T==="undefined"||!F4T.me) return false;
+  Object.values(F4T.graceTimers||{}).forEach(t=>clearTimeout(t));
+  F4T.graceTimers={}; F4T.graceDeadlines={...(snap.graceDeadlines||{})};
+  mode=snap.mode||mode; F4T.modeKey=snap.modeKey||null;
+  F4T.lobby=!!snap.lobby; F4T.started=!!snap.started;
+  F4T.choices={...(snap.choices||{})};
+  F4T.teamOrder=[...(snap.teamOrder||[])];
+  F4T.gameSeq=snap.gameSeq||0; F4T.gameId=null;
+  F4T.seenIntents={...(snap.seenIntents||{})};
+  F4T.seenIntentQueue=[...(snap.seenIntentQueue||[])];
+  F4T.controlReturnTo=snap.controlReturnTo||null;
+  F4T.redealDeadline=snap.redealDeadline||null;
+  roomSnapSeq=Math.max(roomSnapSeq,snap.snapSeq||0);
+  roomSnapPending=null; clearTimeout(roomSnapRetryTimer);
+  MP=roomsDeserializeState(snap.mp);
+  G=MP?null:roomsDeserializeState(snap.g);
+  if(MP){ MP.transport="rooms"; MP.roomCode=standaloneRoomCode; F4T.gameId=MP.gameId||null; }
+  if(previousOwnerId&&previousOwnerId!==F4T.me.id){
+    /* Replaced owner returns as viewer, never controller, unless
+       control is handed over explicitly later. Their seat keeps
+       leaver grace, then the computer finishes it. */
+    F4T.choices[previousOwnerId]="viewer";
+    if(MP){
+      const seat=MP.players.findIndex(p=>p.participantId===previousOwnerId);
+      if(seat>=0&&!MP.players[seat].vacant){
+        MP.players[seat].vacant=true; MP.revision++;
+        roomsArmGrace(previousOwnerId,Date.now()+60000);
+      }
+      if(!MP.viewers.some(v=>v.participantId===previousOwnerId))
+        MP.viewers.push({id:previousOwnerId,participantId:previousOwnerId,name:"Viewer",role:"viewer"});
+    }
+  }
+  const controller=snap.controllerId;
+  const controllerOk=controller&&controller!==previousOwnerId&&
+    F4T.choices[controller]==="player"&&
+    (!MP||MP.players.some(p=>p.participantId===controller&&!p.vacant));
+  F4T.controllerId=controllerOk?controller:F4T.me.id;
+  if(F4T.choices[F4T.me.id]) F4T.myChoice=F4T.choices[F4T.me.id];
+  else if(previousOwnerId) { F4T.myChoice="player"; F4T.choices[F4T.me.id]="player"; }
+  else F4T.myChoice=snap.myChoice||F4T.myChoice;
+  const mySeat=MP?MP.players.findIndex(p=>p.participantId===F4T.me.id):-1;
+  if(mySeat>=0){ MP.players[mySeat].vacant=false; MP.players[mySeat].ai=false; }
+  F4T.assignment=mySeat>=0?{role:"player",seat:mySeat}
+    :G?{role:"player",seat:0}:{role:"viewer",seat:null};
+  F4T.owner=true; F4T.ownerId=F4T.me.id; F4T.active=true;
+  F4T.ownerEpoch=roomEpoch; F4T.roomsEpoch=roomEpoch;
+  F4T.sessionId=null; F4T.ownerSession=null; F4T.seenOwnerEpoch=roomEpoch;
+  F4T.paused=false; F4T.lobbySig=""; F4T.roomsRestored=true;
+  document.getElementById("f4tPaused")?.classList.remove("open");
+  document.body.classList.remove("f4t-guest");
+  document.querySelectorAll("#modes [data-mode]").forEach(x=>
+    x.classList.toggle("on",x.dataset.mode===mode));
+  Object.entries(F4T.graceDeadlines).forEach(([id,deadline])=>{
+    if(id!==previousOwnerId) roomsArmGrace(id,deadline); });
+  mpToken++; gameToken++;
+  if(MP){
+    if(MP.redeal&&MP.redeal.announcing){
+      const token=mpToken, wait=Math.max(0,(F4T.redealDeadline||Date.now()+5000)-Date.now());
+      setTimeout(()=>{ if(!MP||token!==mpToken||MP.phase!=="redeal"||!MP.redeal) return;
+        mpToken++; mpResolveRedeal(MP,true,null); playSound("draw"); mpProceed(); },wait);
+      render(); f4tBroadcast();
+    }else mpProceed();
+  }else if(G){ syncGameGlobals(); render(); afterHumanAction(); }
+  else render();
+  f4tRenderStatus(); f4tBroadcastLobby(); if(MP) f4tBroadcast();
+  roomSnapSig=""; roomsSnapshotTick();
+  return true;
+}
+function roomsRestoreOwner(meMsg,code){
+  let local=null;
+  try{ local=JSON.parse(localStorage.getItem("dominoRoomSnapshot:"+code)||"null"); }catch(e){}
+  const server=meMsg.snapshot||null;
+  const snap=server&&local?((server.snapSeq||0)>=(local.snapSeq||0)?server:local):(server||local);
+  if(snap) roomsRestore(snap,null);
+}
+function roomsTakeover(data,code){
+  roomEpoch=data.ownerEpoch||roomEpoch;
+  if(data.ownerToken) sessionStorage.setItem("dominoRoomToken:"+code,data.ownerToken);
+  if(typeof F4T!=="undefined"&&F4T.me){
+    F4T.me.role="OWNER"; F4T.owner=true; F4T.ownerId=F4T.me.id;
+    F4T.participants=(F4T.participants||[]).map(p=>({
+      id:p.id,role:p.id===F4T.me.id?"OWNER":"GUEST"}));
+  }
+  const ar=lang==="ar";
+  if(data.snapshot&&roomsRestore(data.snapshot,data.previousOwnerId)){
+    f4tRoleToast(ar?"صاحب الروم خرج، اللعبة كملت معاك":"The room owner left, the game continues with you");
+  }else{
+    /* No snapshot existed yet: fresh lobby under the successor. */
+    F4T.lobby=true; F4T.started=false; F4T.controllerId=F4T.me.id;
+    F4T.myChoice="player"; F4T.choices[F4T.me.id]="player";
+    F4T.ownerEpoch=roomEpoch; F4T.roomsEpoch=roomEpoch; F4T.sessionId=null;
+    F4T.paused=false; document.getElementById("f4tPaused")?.classList.remove("open");
+    render(); f4tRenderStatus(); f4tBroadcastLobby();
+    f4tRoleToast(ar?"صاحب الروم خرج، اللعبة كملت معاك":"The room owner left, the game continues with you");
+  }
+}
+function roomsOwnerChanged(data){
+  roomEpoch=data.ownerEpoch||roomEpoch;
+  roomSnapPending=null; clearTimeout(roomSnapRetryTimer);
+  if(typeof F4T==="undefined") return;
+  F4T.ownerId=data.ownerId; F4T.ownerChanged=true; F4T.seenOwnerEpoch=0;
+  F4T.ownerSession=null;
+  F4T.participants=(F4T.participants||[]).map(p=>({
+    id:p.id,role:p.id===data.ownerId?"OWNER":"GUEST"}));
+  const ar=lang==="ar";
+  f4tRoleToast(data.previousOwnerId===data.ownerId
+    ?(ar?"صاحب الروم رجع، اللعبة بتكمل":"The room owner is back, the game continues")
+    :(ar?"صاحب الروم خرج، اللعبة بتكمل":"The room owner left, the game continues"));
 }
 
 /* Phone in-play collapse (Farouk): mark a running table so
@@ -529,7 +782,7 @@ function initLobby(){
     if(code&&code.length!==6){ errEl.textContent=ar?"كود الروم 6 أرقام بالظبط.":"The room code is exactly 6 digits."; return; }
     enteredName=nm; try{localStorage.setItem("classicDominoName",nm);}catch(e){}
     connectRoom(nm,code,""); };
-  setInterval(()=>{ syncRestartUi(); syncRoomsPlaying(); },600);
+  setInterval(()=>{ syncRestartUi(); syncRoomsPlaying(); roomsSnapshotTick(); },600);
   syncRoomsPlaying();
   [nameEl,codeEl].forEach(el=>el.addEventListener("keydown",e=>{
     if(e.key==="Enter") document.getElementById("lobbyStart").click(); }));
@@ -581,7 +834,52 @@ replaceOnce(`    : L10n().meta[mode]);`,
   "lobby footer room code");
 replaceOnce(`if(BUILD==="free4talk"&&window.parent!==window){`,
   `if(BUILD==="free4talk"){ /* Rooms: wait for the shared table */`, "no solo fallback");
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.9 -->\n<title>`);
+
+/* Rooms takeover patches into shared engine paths. */
+replaceOnce(`F4T.ownerEpoch=Date.now();`,
+  `F4T.ownerEpoch=F4T.roomsEpoch||Date.now();`, "server epoch session");
+replaceOnce(`mode=mode!=="cpu"?mode:count>=4?"4p":count===3?"3p":count===2?"2p":"cpu";`,
+  `mode=F4T.roomsRestored?mode:(mode!=="cpu"?mode:count>=4?"4p":count===3?"3p":count===2?"2p":"cpu");`,
+  "restored mode");
+replaceOnce(`"الماتش واقف، صاحب الروم خرج"`,
+  `"صاحب الروم اتقطع، مستنيينه يرجع أو اللعبة تكمل"`, "owner grace pause ar");
+replaceOnce(`"Match paused, the room owner left"`,
+  `"Owner disconnected, waiting for their return or takeover"`, "owner grace pause en");
+replaceOnce(`        clearTimeout(F4T.graceTimers[part.id]);
+        F4T.graceTimers[part.id]=setTimeout(()=>{`,
+  `        clearTimeout(F4T.graceTimers[part.id]);
+        F4T.graceDeadlines=F4T.graceDeadlines||{};
+        F4T.graceDeadlines[part.id]=Date.now()+60000;
+        F4T.graceTimers[part.id]=setTimeout(()=>{`,
+  "grace deadline record");
+replaceOnce(`    if(row.controller){ const c=document.createElement("span");`,
+  `    if(typeof roomDeviceGroups!=="undefined"&&roomDeviceGroups[row.id]){
+      const c=document.createElement("span");
+      c.className="manage-badge device";
+      c.textContent=ar?"نفس الجهاز":"Same device";
+      c.title=ar?"أكتر من لاعب داخل من نفس البروזר، تنبيه بس ومحدش ممنوع"
+                :"More than one player joined from the same browser. Warning only, nobody is blocked";
+      el.appendChild(c); }
+    if(row.controller){ const c=document.createElement("span");`,
+  "same device badge");
+
+
+replaceOnce(`function f4tAssignmentFor(id){
+  if(!MP) return {role:"viewer",seat:null};`,
+`function f4tAssignmentFor(id){
+  if(F4T.choices&&F4T.choices[id]==="viewer") return {role:"viewer",seat:null};
+  if(!MP) return {role:"viewer",seat:null};`, "viewer choice assignment");
+replaceOnce(`      role:seat>=0?"player":choice==="player"?(!MP?"player":"waiting")`,
+`      role:choice==="viewer"?"viewer":seat>=0?"player":choice==="player"?(!MP?"player":"waiting")`,
+  "viewer choice roster");
+
+
+if(html.split("MP.redeal.announcing=true").length-1!==4)
+  throw new Error("patch redeal deadline: expected four announcing sites");
+html=html.replaceAll("MP.redeal.announcing=true",
+  "MP.redeal.announcing=true; if(typeof F4T!==\"undefined\") F4T.redealDeadline=Date.now()+REDEAL_ANNOUNCE_MS");
+
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.4.0 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

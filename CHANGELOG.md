@@ -2,6 +2,20 @@
 
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
+## 3.4.0 - 2026-12-29
+
+- Owner takeover: if the room owner refreshes, they reclaim the
+  same seat and game within an 18 second grace. If they leave or
+  stay away, the controller, else the earliest seated player,
+  becomes the engine and the match continues. Viewers and computer
+  seats never take over, and a replaced owner returns as a viewer.
+- Manage table marks players who joined from the same browser
+  with a same-device badge. Warning only, nobody is blocked.
+- Snapshot escrow is ACK-confirmed with retry and monotonic
+  sequence rejection. Concurrent election triggers are
+  serialized to one successor.
+- Protocol version 2.
+
 ## 3.3.9 - 2026-12-29
 
 - Manage table names are fully visible and team arrangement allows tapping any two players to swap them before a four-player match, so every pairing is possible while partners stay opposite.

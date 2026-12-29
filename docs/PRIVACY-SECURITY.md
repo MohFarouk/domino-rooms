@@ -6,7 +6,19 @@
   Domino Rooms.
 - A room lives at most two hours. It holds: entered display
   names (sanitized, 20 code points max), participant IDs the
-  server assigns, and reconnect tokens stored **hashed**.
+  server assigns, reconnect tokens stored **hashed**, a hashed
+  same-browser marker used only to warn about duplicate players
+  from one browser, and the latest authoritative table snapshot
+  held in escrow so the game survives the owner leaving. The
+  snapshot is released only to the current owner on refresh
+  reclaim or to the one elected successor, and is deleted when
+  the room expires. It is stored plain, not encrypted: private
+  HAND messages already pass through the broker in plaintext for
+  routing, so snapshot encryption with a broker-released key
+  would not hide hands from the broker in this architecture.
+  The added risk is persistence at rest, bounded by the
+  two-hour room life, successor-only release, and deletion at
+  expiry.
 - Your browser keeps its reconnect token in `sessionStorage`;
   language/difficulty preferences may be stored locally.
 - Cloudflare processes ordinary connection data under its own
@@ -24,7 +36,7 @@
 
 ## Trust model (read this)
 
-The room creator's browser is the game engine and necessarily
+The current owner's browser is the game engine and necessarily
 holds the full match state - the same model as the Free4Talk
 version. The server enforces identity, permissions, protocol
 version, size/rate limits, and routing, so guests cannot forge

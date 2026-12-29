@@ -22,13 +22,10 @@ replaceOnce(`  #lobbyBtn{display:none}`, `  #lobbyBtn{display:none}
   .lobby-card{max-height:calc(100dvh - 32px);overflow-y:auto;
     overscroll-behavior:contain;box-sizing:border-box;margin:auto}
   .lobby-card input{box-sizing:border-box}
-  @media (max-width:620px){
-    body.f4t-active.f4t-lobby .mode-bar{
-      grid-template-areas:"modes" "difficulty" "lobby" "room" "host"}
-    body.f4t-active.f4t-lobby:not(.f4t-controller) .mode-bar{
-      grid-template-areas:"lobby" "room";row-gap:5px}
-    body.f4t-lobby #lobbyBtn{grid-area:room;width:100%}
-  }
+  /* Phone lobby grid lives in the late Rooms block before
+     the closing style tag: this early spot is overridden by the shared
+     phone-lobby CSS, which auto-placed #lobbyBtn into a fifth
+     full-width row and ate half the phone screen (Farouk). */
   /* Rooms end-card names (Farouk): entered names are plain text,
      not the Free4Talk profile iframe, so the shared dark-brown
      plate turned score names into invisible black bars (dark
@@ -82,6 +79,64 @@ replaceOnce(`  #lobbyBtn{display:none}`, `  #lobbyBtn{display:none}
     .lobby-card button{padding:8px 28px;margin-top:4px}
     .lobby-card .lobby-by{margin-top:6px}
   }`, "lobby button visibility and card clip");
+
+/* Late Rooms phone header/lobby + restart (Farouk 2026-12-29):
+   inserted before </style> so it wins over shared phone CSS.
+   Portrait lobby: modes own one 4-across row, difficulty one
+   row, counts share a row with Name & room, host one row.
+   No fifth auto-placed row. PC widths/heights match none. */
+const roomsLateCss = `
+  /* Late Rooms phone header/lobby + restart (Farouk) */
+  #hostRestartBtn{background:#b08d57;color:#241b10;border-color:#f0dcae;font-weight:700}
+  @media (max-width:620px){
+    header{height:44px;min-height:44px;flex-wrap:nowrap;overflow:hidden}
+    body.f4t-lobby header h1{font-size:16px;padding-inline:2px}
+    body.f4t-lobby .game-controls{gap:3px;min-width:0}
+    body.f4t-lobby .game-controls button{min-height:34px;padding:2px 6px;font-size:12px}
+    #roomBtn{max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    body.f4t-lobby .mode-bar{display:grid!important;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      grid-template-areas:"modes modes" "difficulty difficulty" "lobby nameRoom" "host host";
+      row-gap:4px;column-gap:6px;padding:5px 6px;align-items:center}
+    body.f4t-lobby #modes{grid-area:modes;display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}
+    body.f4t-lobby #difficulty:not([style*="none"]){grid-area:difficulty;
+      display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:4px;width:100%}
+    body.f4t-lobby #lobbyInfo{grid-area:lobby;text-align:center;
+      font-size:12px;line-height:1.3;align-self:center}
+    body.f4t-lobby #lobbyBtn{grid-area:nameRoom;width:100%;min-height:38px}
+    body.f4t-lobby .host-controls.open{grid-area:host;display:grid;
+      grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;width:100%}
+    body.f4t-lobby .mode-bar button,body.f4t-lobby .host-controls button{
+      min-height:38px;padding:4px 3px;font-size:12px;line-height:1.3;
+      white-space:normal;overflow:visible}
+    body.f4t-lobby:not(.f4t-controller) .mode-bar{
+      grid-template-areas:"lobby nameRoom";row-gap:0}
+    body:not(.f4t-lobby) .host-controls{flex-wrap:wrap;row-gap:4px}
+  }
+  @media (max-height:420px) and (max-width:900px){
+    body.f4t-lobby .mode-bar{display:grid!important;
+      grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+      grid-template-areas:"modes difficulty" "lobby nameRoom" "host host";
+      row-gap:3px;column-gap:6px;padding:4px 6px;align-items:center}
+    body.f4t-lobby #modes{grid-area:modes;display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;width:100%}
+    body.f4t-lobby #difficulty:not([style*="none"]){grid-area:difficulty;
+      display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:3px;width:100%}
+    body.f4t-lobby #lobbyInfo{grid-area:lobby;text-align:center;font-size:11.5px}
+    body.f4t-lobby #lobbyBtn{grid-area:nameRoom;width:100%;min-height:34px}
+    body.f4t-lobby .host-controls.open{grid-area:host;display:grid;
+      grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;width:100%}
+    body.f4t-lobby .mode-bar button,body.f4t-lobby .host-controls button{
+      min-height:34px;padding:2px 3px;font-size:11.5px;line-height:1.25;
+      white-space:normal;overflow:visible}
+    body.f4t-lobby:not(.f4t-controller) .mode-bar{
+      grid-template-areas:"lobby nameRoom";row-gap:0}
+    #roomBtn{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  }`;
+replaceOnce(`max-width:min(58px,calc(26vw - 42px))}\n  }\n</style>\n</head>`, `max-width:min(58px,calc(26vw - 42px))}\n  }` + roomsLateCss + `\n</style>\n</head>`, "late rooms phone css");
 const overlay = `<div class="lobby-overlay" id="lobbyOverlay" role="dialog" aria-modal="true">
   <div class="lobby-card"><h2 id="lobbyTitle">دومينو</h2>
     <p id="lobbySub">اكتب اسمك، وسيب كود الروم فاضي نعملك روم جديدة، أو اكتب كود صاحبك تدخل معاه.</p>
@@ -98,6 +153,9 @@ replaceOnce(`<div class="catalog-overlay"`, overlay + `<div class="catalog-overl
    controller or not) opening a panel with the current code and
    link, copy/share, leave, and new-room actions. No link
    editing, no reload. */
+replaceOnce(`<button id="modeToggleBtn"></button>`,
+  `<button id="modeToggleBtn"></button><button id="hostRestartBtn" type="button" style="display:none"></button>`,
+  "restart match button");
 replaceOnce(`<button id="roleSwitchBtn" class="role-switch"></button>`,
   `<button id="roomBtn" type="button"></button><button id="roleSwitchBtn" class="role-switch"></button>`,
   "room button");
@@ -236,7 +294,7 @@ function syncLanguageUi(){
   if(cat) cat.textContent=ar?"؟":"?";
   const diff=document.getElementById("difficulty");
   if(diff) diff.setAttribute("aria-label",ar?"مستوى الكمبيوتر":"Computer level");
-  syncRoomUi();
+  syncRoomUi(); if(typeof syncRestartUi==="function") syncRestartUi();
   if(document.getElementById("roomOverlay")?.classList.contains("open"))
     roomPanelText();
 }
@@ -336,6 +394,81 @@ function roomLeaveArmed(btn,action){
   }
   action();
 }
+
+/* Restart match to seat a waiting player (Farouk): playing vs
+   computer, a friend joins waiting for a seat. One host confirm
+   starts a FRESH match (scores reset, new deal) seating the
+   waiting player instead of the computer; they never inherit
+   the computer hand. Reuses the mode-change confirmation card
+   and the owner start path, so seating/privacy/broadcast are
+   the proven ones. Guest controller sends the same hostStart
+   intent the Start button uses, with aiFill confirmed here. */
+let pendingRestart=null;
+function roomsWaitingPlayers(){
+  const seated=new Set();
+  if(typeof MP!=="undefined"&&MP) MP.players.forEach(p=>{
+    if(p.participantId) seated.add(p.participantId); });
+  if(typeof G!=="undefined"&&G&&typeof F4T!=="undefined"&&F4T.me)
+    seated.add(F4T.me.id);
+  const ids=[];
+  const add=id=>{ if(id&&!seated.has(id)&&!ids.includes(id)) ids.push(id); };
+  if(typeof F4T!=="undefined"){
+    (F4T.roster||[]).filter(r=>r.role==="waiting").forEach(r=>add(r.id));
+    if(F4T.owner) Object.keys(F4T.choices||{})
+      .filter(id=>F4T.choices[id]==="player").forEach(add);
+  }
+  return ids;
+}
+function roomsRestartTarget(){
+  const waiting=roomsWaitingPlayers();
+  if(!waiting.length) return null;
+  if(typeof G!=="undefined"&&G) return {mode:"2p",waiting};
+  if(typeof MP!=="undefined"&&MP&&
+     MP.players.some(p=>p.ai||p.openSeat))
+    return {mode:MP.mode,waiting};
+  return null;
+}
+function syncRestartUi(){
+  const b=document.getElementById("hostRestartBtn"); if(!b) return;
+  const ar=lang==="ar";
+  const show=typeof F4T!=="undefined"&&F4T.active&&!F4T.lobby&&
+    typeof f4tIsController==="function"&&f4tIsController()&&
+    !!roomsRestartTarget();
+  b.style.display=show?"":"none";
+  b.textContent=ar?"إعادة الماتش وتنزيل المستني":"Restart & seat waiting player";
+  b.title=ar?"ماتش جديد من الأول، والمستني يقعد مكان الكمبيوتر"
+            :"Fresh match, the waiting player takes the computer seat";
+}
+function openRestartConfirm(){
+  const target=roomsRestartTarget(); if(!target) return;
+  pendingRestart=target;
+  const ar=lang==="ar";
+  const name=roomNames[target.waiting[0]]||(ar?"اللاعب المستني":"the waiting player");
+  const title=document.getElementById("modeConfirmTitle");
+  const text=document.getElementById("modeConfirmText");
+  title.setAttribute("dir",ar?"rtl":"ltr"); title.setAttribute("lang",ar?"ar":"en");
+  text.setAttribute("dir",ar?"rtl":"ltr"); text.setAttribute("lang",ar?"ar":"en");
+  title.textContent=ar?"تعيد الماتش وتنزّل المستني؟":"Restart and seat the waiting player?";
+  text.textContent=ar
+    ?"الماتش اللي شغال هيقف على الكل، وهيبدأ ماتش جديد من الأول بالنقاط صفر، و"+name+" هيقعد مكان الكمبيوتر. مش هيكمل إيد الكمبيوتر. متأكد؟"
+    :"The running match stops for everyone and a fresh match starts from zero, with "+name+" taking the computer seat. They will not continue the computer hand. Are you sure?";
+  const yes=document.getElementById("modeConfirmYes");
+  yes.style.display="";
+  yes.textContent=ar?"أيوه، عيد الماتش":"Yes, restart the match";
+  document.getElementById("modeConfirmNo").textContent=
+    ar?"لأ، كمّل اللعب":"No, keep playing";
+  document.getElementById("modeConfirmOverlay").classList.add("open");
+}
+function doRestartMatch(){
+  const target=pendingRestart; pendingRestart=null;
+  if(!target) return;
+  document.body.classList.remove("modes-open","header-open");
+  if(typeof syncHeaderToggle==="function") syncHeaderToggle();
+  if(F4T.owner) f4tOwnerStart(target.mode,{aiFill:true});
+  else f4tIntent("hostStart",
+    {mode:target.mode,aiFill:true,choice:F4T.myChoice});
+  syncRestartUi();
+}
 function initLobby(){
   const btn=document.getElementById("lobbyBtn"), ov=document.getElementById("lobbyOverlay");
   const nameEl=document.getElementById("lobbyName"), codeEl=document.getElementById("lobbyCode");
@@ -405,6 +538,19 @@ function initLobby(){
     if(code&&code.length!==6){ errEl.textContent=ar?"كود الروم 6 أرقام بالظبط.":"The room code is exactly 6 digits."; return; }
     enteredName=nm; try{localStorage.setItem("classicDominoName",nm);}catch(e){}
     connectRoom(nm,code,""); };
+  document.getElementById("hostRestartBtn")?.addEventListener("click",()=>{
+    if(typeof f4tIsController==="function"&&f4tIsController())
+      openRestartConfirm(); });
+  /* Capture phase: the shared mode-confirm Yes/No handlers must
+     not also fire for a restart confirm. */
+  document.getElementById("modeConfirmYes")?.addEventListener("click",e=>{
+    if(!pendingRestart) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    document.getElementById("modeConfirmOverlay").classList.remove("open");
+    doRestartMatch(); },true);
+  document.getElementById("modeConfirmNo")?.addEventListener("click",()=>{
+    pendingRestart=null; },true);
+  setInterval(()=>syncRestartUi(),600);
   [nameEl,codeEl].forEach(el=>el.addEventListener("keydown",e=>{
     if(e.key==="Enter") document.getElementById("lobbyStart").click(); }));
   openLobby();
@@ -454,7 +600,7 @@ replaceOnce(`    : L10n().meta[mode]);`,
   "lobby footer room code");
 replaceOnce(`if(BUILD==="free4talk"&&window.parent!==window){`,
   `if(BUILD==="free4talk"){ /* Rooms: wait for the shared table */`, "no solo fallback");
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.4 -->\n<title>`);
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.5 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

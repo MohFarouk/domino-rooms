@@ -32,11 +32,11 @@ test("READY: boot READY queues exactly once before socket, flushes first", () =>
 test("lobbyBtn: visible in lobby only, own phone grid row, wired", () => {
   assert.ok(client.includes("body.f4t-lobby #lobbyBtn{display:inline-flex;"),
     "button shown in lobby (shared CSS hides it for Free4Talk)");
-  assert.ok(client.includes('grid-template-areas:"modes" "difficulty" "lobby" "room" "host"'),
-    "controller phone lobby gives it a full row, no clip/overlap");
-  assert.ok(client.includes('grid-template-areas:"lobby" "room";row-gap:5px'),
-    "non-controller phone lobby keeps counts plus button");
-  assert.ok(client.includes("body.f4t-lobby #lobbyBtn{grid-area:room;width:100%}"));
+  assert.ok(client.includes('grid-template-areas:"modes modes" "difficulty difficulty" "lobby nameRoom" "host host"'),
+    "controller phone lobby compact: counts share row with Name & room");
+  assert.ok(client.includes('grid-template-areas:"lobby nameRoom";row-gap:0'),
+    "non-controller phone lobby keeps counts plus button in one row");
+  assert.ok(client.includes("body.f4t-lobby #lobbyBtn{grid-area:nameRoom;width:100%"));
   assert.equal(client.split('id="lobbyBtn"').length - 1, 1, "exactly one button");
   assert.ok(client.includes("if(btn) btn.onclick=()=>openLobby();"), "click reopens lobby");
 });

@@ -17,18 +17,18 @@ Browsers (guests send intents; spectators receive public state)
 
 ## Pieces
 
-- `src/worker.js` — HTTP entry: static assets, health, room
+- `src/worker.js` - HTTP entry: static assets, health, room
   creation/claim, WebSocket upgrade with exact Origin and
   `proto=1` checks before the room is touched.
-- `src/room-core.js` — transport-independent room logic: identity
+- `src/room-core.js` - transport-independent room logic: identity
   and reconnect-token hashing, name sanitizing, message
   permission checks, private-hand routing rules. Unit-tested
   without Cloudflare.
-- `tools/build-client.mjs` — generates `public/index.html` from
+- `tools/build-client.mjs` - generates `public/index.html` from
   the approved Free4Talk build with Rooms lobby/transport/
   name-entry patches; fails if a patch target is missing or
   duplicated.
-- `wrangler.toml` — Worker `domino`, assets binding
+- `wrangler.toml` - Worker `domino`, assets binding
   `ASSETS`, Durable Object binding `ROOMS` → `DominoRoom`,
   migration `v1` with `new_sqlite_classes` (Workers free plan).
 

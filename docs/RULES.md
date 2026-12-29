@@ -32,6 +32,6 @@ The match is played to **101 points**.
   computer finishes the hand under the computer name; the seat
   becomes joinable only at the round boundary.
 
-Egyptian names — numbers: **أَبْيَض، يِك، دُو، سِه، جِهَار،
+Egyptian names - numbers: **أَبْيَض، يِك، دُو، سِه، جِهَار،
 بِيش، شِيش**. Doubles: **بَلَاطَة 0-0، هَبِيك 1-1، دُوبَارَة
 2-2، دُوسَة 3-3، دُرجي 4-4، دَبْش 5-5، دُش 6-6**.

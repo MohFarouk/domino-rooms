@@ -2,7 +2,7 @@
 
 ## Done
 
-- Standalone rooms on Cloudflare Workers free plan (v3.3.4 live
+- Standalone rooms on Cloudflare Workers free plan (v3.3.5 live
   at https://domino.mohfarouk.workers.dev/):
   six-digit codes, share links, entered names, play/spectate,
   reconnect, hand-privacy routing, protocol handshake.

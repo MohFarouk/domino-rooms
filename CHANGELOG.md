@@ -2,7 +2,18 @@
 
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
-## 3.3.4 — 2026-12-29 (live)
+## 3.3.5 - 2026-12-29
+
+- Phone lobby header is compact: modes in one row, counts share
+  a row with Name & room, no extra full-width row eating half
+  the screen. PC layout unchanged.
+- Restart match button for the controller when a player is
+  waiting and a computer seat exists: one confirmation starts a
+  fresh match seating the waiting player instead of the
+  computer. They never continue the computer hand.
+- Free4Talk version untouched.
+
+## 3.3.4 - 2026-12-29 (live)
 
 Live at https://domino.mohfarouk.workers.dev/
 (`/api/health` returns `proto: 1`, `version: "3.3.4"`).
@@ -15,7 +26,7 @@ Live at https://domino.mohfarouk.workers.dev/
 - No game logic, rules, sound, layout, lobby, controller,
   leaver, or share-panel behavior changed.
 
-## 3.3.3 — 2026-12-29 (live)
+## 3.3.3 - 2026-12-29 (live)
 
 Live at https://domino.mohfarouk.workers.dev/
 (`/api/health` returns `proto: 1`, `version: "3.3.3"`).
@@ -27,10 +38,10 @@ is retired and no longer routes.
 - End-of-round card: entered names render as themed text (gold
   title, dark-on-cream score) instead of an invisible dark plate.
 - In-game room panel: current code and share link, copy code/link,
-  native share with copy fallback, leave room, and new room —
+  native share with copy fallback, leave room, and new room -
   without reload or link editing.
 
-## 3.3.2 — 2026-12-29
+## 3.3.2 - 2026-12-29
 
 First public deployment on Cloudflare Workers free plan
 (at the since-retired longer address).

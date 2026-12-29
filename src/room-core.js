@@ -1,7 +1,7 @@
 export const MAX_MESSAGE_BYTES = 65536;
 export const MAX_PARTICIPANTS = 32;
 export const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
-export const ROOMS_VERSION = "3.3.4";
+export const ROOMS_VERSION = "3.3.5";
 export const ROOMS_PROTO = 1;
 export function validProto(value) { return String(value ?? "") === String(ROOMS_PROTO); }
 export const MAX_IDENTITIES = 128;

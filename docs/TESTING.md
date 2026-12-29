@@ -14,20 +14,20 @@ tests expect that approved build as a sibling checkout
 (`../free4talk/index.html`); the committed client is prebuilt, so
 deployment does not depend on it:
 
-- `room-core.test.js` — code claim exclusivity, intent routing,
+- `room-core.test.js` - code claim exclusivity, intent routing,
   private-hand isolation, forged-state rejection, malformed and
   oversized messages, name/code bounds.
-- `worker.test.js` — Worker entry behavior.
-- `boundary-client.test.js` — generated client carries the
+- `worker.test.js` - Worker entry behavior.
+- `boundary-client.test.js` - generated client carries the
   leaver-grace/round-boundary seat rules and matches the current
   Free4Talk source hash, so it cannot silently go stale.
-- `proto-name.test.js` — PROTO=1 accept/reject and client/server
+- `proto-name.test.js` - PROTO=1 accept/reject and client/server
   name-cleaning parity (Arabic, emoji, control/HTML characters).
-- `lobby-ready.test.js` — READY queued once and flushed on socket
+- `lobby-ready.test.js` - READY queued once and flushed on socket
   open, lobby button visibility, short-screen lobby clipping.
-- `profile-health-ready-reconnect.test.js` — name fallback,
+- `profile-health-ready-reconnect.test.js` - name fallback,
   health-check behavior, READY per socket, reconnect caps.
-- `end-card-room-panel.test.js` — end-card name rendering and
+- `end-card-room-panel.test.js` - end-card name rendering and
   the in-game room/share panel (v3.3.3).
 
 Simulations are not proof of shared-state behavior; they guard

@@ -1,10 +1,10 @@
 # Domino Rooms
 
-**Egyptian Classic Domino by Farouk — standalone online rooms**
+**Egyptian Classic Domino by Farouk - standalone online rooms**
 
 Domino Rooms is the standalone version of Farouk's Domino: create a
 room, share its six-digit code or link, and play Egyptian classic
-domino with friends from any browser — no account, no install.
+domino with friends from any browser - no account, no install.
 
 > **Play:** https://domino.mohfarouk.workers.dev/
 >
@@ -15,7 +15,7 @@ domino with friends from any browser — no account, no install.
 ## How a room works
 
 1. Open the link, write your name, and leave the room code empty to
-   create a new room — or enter a friend's code to join theirs.
+   create a new room - or enter a friend's code to join theirs.
 2. Share the room code, or the link with the code already filled in
    (`/?room=123456`), so friends only write their name.
 3. Choose to play or spectate, pick the mode, and start.
@@ -118,7 +118,7 @@ Deployment notes: [docs/TESTING.md](docs/TESTING.md) and
 
 ## License
 
-All rights reserved — see [LICENSE.md](LICENSE.md). The embedded
+All rights reserved - see [LICENSE.md](LICENSE.md). The embedded
 Amiri font subset is under the SIL Open Font License 1.1.
 
 Creator and maintainer: **Farouk**.

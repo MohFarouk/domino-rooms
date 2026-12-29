@@ -111,6 +111,23 @@ const roomsLateCss = `
     body.f4t-lobby .mode-bar button,body.f4t-lobby .host-controls button{
       min-height:38px;padding:4px 3px;font-size:12px;line-height:1.3;
       white-space:normal;overflow:visible}
+    /* In play on phone (Farouk screenshot): a running table
+       (vs computer keeps lobby state) must not carry the lobby
+       mode/difficulty/name-room/start rows over the felt. They
+       collapse behind the header Controls toggle as a sheet;
+       header row stays one compact row. PC matches nothing. */
+    body.rooms-playing header h1,body.rooms-playing header .by,
+    body.rooms-playing header .sub{display:none!important}
+    body.rooms-playing #headerToggle{display:inline-flex!important;
+      min-width:44px;min-height:34px;padding:0 8px;flex:none}
+    body.rooms-playing #headerToggle .ht-label{display:none}
+    body.rooms-playing:not(.header-open) .mode-bar{display:none!important}
+    body.rooms-playing.f4t-lobby.header-open .mode-bar{
+      position:fixed;top:44px;inset-inline:6px;z-index:60;width:auto;
+      max-width:none;max-height:calc(100dvh - 56px);overflow-y:auto;
+      overscroll-behavior:contain;background:rgba(36,27,18,.97);
+      border:1px solid #4a3a26;border-radius:12px;
+      box-shadow:0 18px 34px rgba(0,0,0,.45)}
     body.f4t-lobby:not(.f4t-controller) .mode-bar{
       grid-template-areas:"lobby nameRoom";row-gap:0}
     body:not(.f4t-lobby) .host-controls{flex-wrap:wrap;row-gap:4px}
@@ -132,6 +149,18 @@ const roomsLateCss = `
     body.f4t-lobby .mode-bar button,body.f4t-lobby .host-controls button{
       min-height:34px;padding:2px 3px;font-size:11.5px;line-height:1.25;
       white-space:normal;overflow:visible}
+    body.rooms-playing header h1,body.rooms-playing header .by,
+    body.rooms-playing header .sub{display:none!important}
+    body.rooms-playing #headerToggle{display:inline-flex!important;
+      min-width:44px;min-height:34px;padding:0 8px;flex:none}
+    body.rooms-playing #headerToggle .ht-label{display:none}
+    body.rooms-playing:not(.header-open) .mode-bar{display:none!important}
+    body.rooms-playing.f4t-lobby.header-open .mode-bar{
+      position:fixed;top:38px;inset-inline:6px;z-index:60;width:auto;
+      max-width:none;max-height:calc(100dvh - 48px);overflow-y:auto;
+      overscroll-behavior:contain;background:rgba(36,27,18,.97);
+      border:1px solid #4a3a26;border-radius:12px;
+      box-shadow:0 18px 34px rgba(0,0,0,.45)}
     body.f4t-lobby:not(.f4t-controller) .mode-bar{
       grid-template-areas:"lobby nameRoom";row-gap:0}
     #roomBtn{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -153,9 +182,16 @@ replaceOnce(`<div class="catalog-overlay"`, overlay + `<div class="catalog-overl
    controller or not) opening a panel with the current code and
    link, copy/share, leave, and new-room actions. No link
    editing, no reload. */
-replaceOnce(`<button id="modeToggleBtn"></button>`,
-  `<button id="modeToggleBtn"></button><button id="hostRestartBtn" type="button" style="display:none"></button>`,
-  "restart match button");
+/* Restart button/block now live in the shared source; Rooms
+   must not add a second copy (duplicate id and pendingRestart). */
+if(html.split('id="hostRestartBtn"').length-1!==1)
+  throw new Error("patch restart match button: expected one in source");
+/* Vs-computer start keeps lobby state while G runs, so the
+   shared restart gate (!lobby) hid restart in exactly the
+   waiting-friend case. Allow it while a CPU table runs. */
+replaceOnce(`const show=typeof F4T!=="undefined"&&F4T.active&&!F4T.lobby&&`,
+  `const show=typeof F4T!=="undefined"&&F4T.active&&(!F4T.lobby||(typeof G!=="undefined"&&G))&&`,
+  "restart gate in cpu lobby");
 replaceOnce(`<button id="roleSwitchBtn" class="role-switch"></button>`,
   `<button id="roomBtn" type="button"></button><button id="roleSwitchBtn" class="role-switch"></button>`,
   "room button");
@@ -363,7 +399,7 @@ function exitRoom(){
       minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
       started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},
       myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,
-      lobbyInfo:null,lobbySig:"",roster:[],managePending:null,privateHand:null,
+      lobbyInfo:null,lobbySig:"",roster:[],managePending:null,teamOrder:[],privateHand:null,
       helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,
       sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,
       intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false});
@@ -395,79 +431,12 @@ function roomLeaveArmed(btn,action){
   action();
 }
 
-/* Restart match to seat a waiting player (Farouk): playing vs
-   computer, a friend joins waiting for a seat. One host confirm
-   starts a FRESH match (scores reset, new deal) seating the
-   waiting player instead of the computer; they never inherit
-   the computer hand. Reuses the mode-change confirmation card
-   and the owner start path, so seating/privacy/broadcast are
-   the proven ones. Guest controller sends the same hostStart
-   intent the Start button uses, with aiFill confirmed here. */
-let pendingRestart=null;
-function roomsWaitingPlayers(){
-  const seated=new Set();
-  if(typeof MP!=="undefined"&&MP) MP.players.forEach(p=>{
-    if(p.participantId) seated.add(p.participantId); });
-  if(typeof G!=="undefined"&&G&&typeof F4T!=="undefined"&&F4T.me)
-    seated.add(F4T.me.id);
-  const ids=[];
-  const add=id=>{ if(id&&!seated.has(id)&&!ids.includes(id)) ids.push(id); };
-  if(typeof F4T!=="undefined"){
-    (F4T.roster||[]).filter(r=>r.role==="waiting").forEach(r=>add(r.id));
-    if(F4T.owner) Object.keys(F4T.choices||{})
-      .filter(id=>F4T.choices[id]==="player").forEach(add);
-  }
-  return ids;
-}
-function roomsRestartTarget(){
-  const waiting=roomsWaitingPlayers();
-  if(!waiting.length) return null;
-  if(typeof G!=="undefined"&&G) return {mode:"2p",waiting};
-  if(typeof MP!=="undefined"&&MP&&
-     MP.players.some(p=>p.ai||p.openSeat))
-    return {mode:MP.mode,waiting};
-  return null;
-}
-function syncRestartUi(){
-  const b=document.getElementById("hostRestartBtn"); if(!b) return;
-  const ar=lang==="ar";
-  const show=typeof F4T!=="undefined"&&F4T.active&&!F4T.lobby&&
-    typeof f4tIsController==="function"&&f4tIsController()&&
-    !!roomsRestartTarget();
-  b.style.display=show?"":"none";
-  b.textContent=ar?"إعادة الماتش وتنزيل المستني":"Restart & seat waiting player";
-  b.title=ar?"ماتش جديد من الأول، والمستني يقعد مكان الكمبيوتر"
-            :"Fresh match, the waiting player takes the computer seat";
-}
-function openRestartConfirm(){
-  const target=roomsRestartTarget(); if(!target) return;
-  pendingRestart=target;
-  const ar=lang==="ar";
-  const name=roomNames[target.waiting[0]]||(ar?"اللاعب المستني":"the waiting player");
-  const title=document.getElementById("modeConfirmTitle");
-  const text=document.getElementById("modeConfirmText");
-  title.setAttribute("dir",ar?"rtl":"ltr"); title.setAttribute("lang",ar?"ar":"en");
-  text.setAttribute("dir",ar?"rtl":"ltr"); text.setAttribute("lang",ar?"ar":"en");
-  title.textContent=ar?"تعيد الماتش وتنزّل المستني؟":"Restart and seat the waiting player?";
-  text.textContent=ar
-    ?"الماتش اللي شغال هيقف على الكل، وهيبدأ ماتش جديد من الأول بالنقاط صفر، و"+name+" هيقعد مكان الكمبيوتر. مش هيكمل إيد الكمبيوتر. متأكد؟"
-    :"The running match stops for everyone and a fresh match starts from zero, with "+name+" taking the computer seat. They will not continue the computer hand. Are you sure?";
-  const yes=document.getElementById("modeConfirmYes");
-  yes.style.display="";
-  yes.textContent=ar?"أيوه، عيد الماتش":"Yes, restart the match";
-  document.getElementById("modeConfirmNo").textContent=
-    ar?"لأ، كمّل اللعب":"No, keep playing";
-  document.getElementById("modeConfirmOverlay").classList.add("open");
-}
-function doRestartMatch(){
-  const target=pendingRestart; pendingRestart=null;
-  if(!target) return;
-  document.body.classList.remove("modes-open","header-open");
-  if(typeof syncHeaderToggle==="function") syncHeaderToggle();
-  if(F4T.owner) f4tOwnerStart(target.mode,{aiFill:true});
-  else f4tIntent("hostStart",
-    {mode:target.mode,aiFill:true,choice:F4T.myChoice});
-  syncRestartUi();
+/* Phone in-play collapse (Farouk): mark a running table so
+   late phone CSS hides lobby rows behind the Controls toggle,
+   even when vs-computer play still carries lobby state. */
+function syncRoomsPlaying(){
+  document.body.classList.toggle("rooms-playing",
+    !!((typeof G!=="undefined"&&G)||(typeof MP!=="undefined"&&MP)));
 }
 function initLobby(){
   const btn=document.getElementById("lobbyBtn"), ov=document.getElementById("lobbyOverlay");
@@ -538,19 +507,8 @@ function initLobby(){
     if(code&&code.length!==6){ errEl.textContent=ar?"كود الروم 6 أرقام بالظبط.":"The room code is exactly 6 digits."; return; }
     enteredName=nm; try{localStorage.setItem("classicDominoName",nm);}catch(e){}
     connectRoom(nm,code,""); };
-  document.getElementById("hostRestartBtn")?.addEventListener("click",()=>{
-    if(typeof f4tIsController==="function"&&f4tIsController())
-      openRestartConfirm(); });
-  /* Capture phase: the shared mode-confirm Yes/No handlers must
-     not also fire for a restart confirm. */
-  document.getElementById("modeConfirmYes")?.addEventListener("click",e=>{
-    if(!pendingRestart) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    document.getElementById("modeConfirmOverlay").classList.remove("open");
-    doRestartMatch(); },true);
-  document.getElementById("modeConfirmNo")?.addEventListener("click",()=>{
-    pendingRestart=null; },true);
-  setInterval(()=>syncRestartUi(),600);
+  setInterval(()=>{ syncRestartUi(); syncRoomsPlaying(); },600);
+  syncRoomsPlaying();
   [nameEl,codeEl].forEach(el=>el.addEventListener("keydown",e=>{
     if(e.key==="Enter") document.getElementById("lobbyStart").click(); }));
   openLobby();
@@ -600,7 +558,7 @@ replaceOnce(`    : L10n().meta[mode]);`,
   "lobby footer room code");
 replaceOnce(`if(BUILD==="free4talk"&&window.parent!==window){`,
   `if(BUILD==="free4talk"){ /* Rooms: wait for the shared table */`, "no solo fallback");
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.5 -->\n<title>`);
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.7 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const src=readFileSync(new URL("../../free4talk/index.html",import.meta.url),"utf8");
+const rooms=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
+function engine(){
+ const a=src.indexOf("const tileKey="), a2=src.indexOf("/* ================= checkpoint 3:");
+ const b=src.indexOf("/* ---- MP UI adapter:");
+ const helpers=src.slice(a,src.indexOf("function newMatchState"));
+ const redeal=src.slice(src.indexOf("const countDoubles="),src.indexOf("function newMatchState"));
+ const opening=src.slice(src.indexOf("function openingTile"),src.indexOf("function beginPlayState"));
+ const code=helpers+opening+src.slice(a2,b)+";return {mpNewMatch,mpStartRound,mpApply,mpCanOpen,mpProject,mpVote,mpEndRound};";
+ return new Function(code)();
+}
+test("4p winning team either teammate opens, first locks direction",()=>{
+ const E=engine(); let st=E.mpNewMatch("4p",["A","B","C","D"],[],()=>0.5);
+ st.teamBlockRule="hand"; st.phase="dealing"; st.lastWinner=0; st.lastWinnerSeat=0;
+ E.mpStartRound(st,()=>0.5,"winner");
+ assert.deepEqual(st.openSeats,[0,2]); assert.equal(st.turn,0);
+ const rev=st.revision; assert.equal(E.mpApply(st,2,0,"R"),false); // dead window
+ assert.equal(st.revision,rev);
+ st.openReadyAt=Date.now()-1;
+ assert.equal(E.mpApply(st,1,0,"R"),false); // opponent cannot open
+ assert.equal(E.mpApply(st,2,0,"R"),true); // partner opens
+ assert.equal(st.opener,2); assert.equal(st.turn,3); assert.deepEqual(st.openSeats,[]);
+ const rev2=st.revision; assert.equal(E.mpApply(st,0,0,"R"),false); // second no-op
+ assert.equal(st.revision,rev2);
+ const proj=E.mpProject(st,{role:"viewer"}); assert.deepEqual(proj.openSeats,[]);
+});
+test("team assignment and catalog in both clients",()=>{
+ for(const html of [src,rooms]){
+  assert.match(html,/f4tTeamSwap/); assert.match(html,/teamSwap/);
+  assert.match(html,/cat-highlight/); assert.match(html,/أي لاعب من الفريق الفائز/);
+  assert.match(html,/either player on the winning team/);
+  assert.match(html,/hostRestartBtn/); assert.equal(html.split("</style>").length-1,1);
+ }
+ assert.match(rooms,/rooms-playing/);
+});

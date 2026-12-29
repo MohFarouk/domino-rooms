@@ -35,3 +35,6 @@ The match is played to **101 points**.
 Egyptian names - numbers: **أَبْيَض، يِك، دُو، سِه، جِهَار،
 بِيش، شِيش**. Doubles: **بَلَاطَة 0-0، هَبِيك 1-1، دُوبَارَة
 2-2، دُوسَة 3-3، دُرجي 4-4، دَبْش 5-5، دُش 6-6**.
+
+
+Teams: either winning teammate may open the next round; the first valid play locks the opener and turn continues from that seat. The controller can arrange partners in Manage table before the match.

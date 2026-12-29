@@ -2,6 +2,26 @@
 
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
+## 3.3.7 - 2026-12-29
+
+- Teams: either winning teammate may open the next round;
+  first valid play locks the opener and turn continues from
+  that seat. 400ms dead window, AI teammate waits 1.8s,
+  second opening play is a silent no-op.
+- Controller can arrange partners in Manage table before a
+  4-player match by swapping adjacent seats.
+- Catalog highlights play and scoring at the top center and
+  documents the team opener and partner arrangement.
+
+- Phone in play: lobby rows (modes, difficulty, Name & room,
+  Start, Manage) no longer sit over a running table eating
+  half the screen. They collapse behind the header Controls
+  toggle and reopen as a sheet. Header stays one compact row.
+  PC layout, logic, sound, and restart unchanged.
+- Restart button is shared with the Free4Talk source now;
+  Rooms no longer adds a duplicate copy, and it shows during
+  vs-computer play when a friend is waiting.
+
 ## 3.3.5 - 2026-12-29
 
 - Phone lobby header is compact: modes in one row, counts share

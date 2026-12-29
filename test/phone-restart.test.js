@@ -21,7 +21,20 @@ test("phone lobby: no fifth auto-placed row, counts share row with Name & room",
   assert.ok(client.includes("@media (max-height:420px) and (max-width:900px)"),
     "short landscape phones covered, PC 1187x460 matches nothing");
   assert.ok(!source.includes("Late Rooms phone header/lobby"),
-    "Free4Talk source untouched");
+    "phone collapse is Rooms-only, Free4Talk source untouched");
+});
+
+test("phone in play: lobby rows collapse behind Controls toggle", () => {
+  assert.ok(client.includes("body.rooms-playing:not(.header-open) .mode-bar{display:none!important}"),
+    "modes/difficulty/name-room/start hidden during play on phone");
+  assert.ok(client.includes("body.rooms-playing #headerToggle{display:inline-flex!important"),
+    "Controls toggle visible in play even with lobby state");
+  assert.ok(client.includes("body.rooms-playing.f4t-lobby.header-open .mode-bar{"),
+    "toggle reopens lobby controls as a sheet, nothing lost");
+  assert.ok(client.includes('classList.toggle("rooms-playing"'),
+    "running table (G or MP) marks rooms-playing");
+  assert.ok(!source.includes("rooms-playing"),
+    "collapse is Rooms-only");
 });
 
 test("restart match: host confirm seats waiting player in a fresh match", () => {
@@ -31,7 +44,7 @@ test("restart match: host confirm seats waiting player in a fresh match", () => 
     client.includes("Restart & seat waiting player"), "bilingual label");
   assert.ok(client.includes('if(typeof G!=="undefined"&&G) return {mode:"2p",waiting};'),
     "vs computer plus waiting friend restarts as two players");
-  assert.ok(client.includes("MP.players.some(p=>p.ai||p.openSeat)"),
+  assert.ok(client.includes("MP.players.some(pl=>pl.ai||pl.openSeat)"),
     "multiplayer restart only when a computer/open seat exists");
   assert.ok(client.includes("مش هيكمل إيد الكمبيوتر") &&
     client.includes("will not continue the computer hand"),
@@ -42,9 +55,12 @@ test("restart match: host confirm seats waiting player in a fresh match", () => 
     "guest controller sends hostStart intent");
   assert.ok(client.includes("e.stopImmediatePropagation()"),
     "shared mode-confirm handler cannot also fire");
-  assert.ok(client.includes("f4tIsController()&&\n    !!roomsRestartTarget()") ||
-    client.includes("!!roomsRestartTarget()"),
+  assert.ok(client.includes("!!f4tRestartTarget()"),
     "button only for controller with a waiting player and computer seat");
-  assert.ok(!source.includes("hostRestartBtn"),
-    "Free4Talk source untouched");
+  assert.ok(client.includes('(!F4T.lobby||(typeof G!=="undefined"&&G))'),
+    "restart still shows during vs-computer lobby-state play");
+  assert.equal(source.split('id="hostRestartBtn"').length - 1, 1,
+    "shared source carries one restart button, Rooms adds none");
+  assert.ok(!client.includes("roomsRestartTarget"),
+    "no duplicate Rooms restart block");
 });

@@ -30,8 +30,8 @@ test("4p winning team either teammate opens, first locks direction",()=>{
 test("team assignment and catalog in both clients",()=>{
  for(const html of [src,rooms]){
   assert.match(rooms,/f4tTeamSwap/); assert.match(rooms,/teamSwap/);
-  assert.match(rooms,/cat-highlight/); assert.match(rooms,/أي لاعب من الفريق الفائز/);
-  assert.match(rooms,/either player on the winning team/);
+  assert.match(rooms,/cat-highlight/); assert.match(rooms,/28 قطعة/); assert.match(rooms,/كل رقم 7 مرات/); assert.match(rooms,/ريحة القهوة وطعم اللعبة/); assert.match(rooms,/Each number appears 7 times/); assert.match(rooms,/smell of the cafe/); assert.match(rooms,/أي واحد من الفريق الفائز/);
+  assert.match(rooms,/either winning teammate may open/);
   assert.match(rooms,/hostRestartBtn/); assert.equal(html.split("</style>").length-1,1);
  }
  assert.match(rooms,/rooms-playing/);

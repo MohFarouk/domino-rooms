@@ -3,7 +3,7 @@ export const MAX_SNAPSHOT_BYTES = 262144;
 export const MAX_PARTICIPANTS = 32;
 export const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 export const OWNER_GRACE_MS = 18000;
-export const ROOMS_VERSION = "3.4.1";
+export const ROOMS_VERSION = "3.4.2";
 export const ROOMS_PROTO = 2;
 export function validProto(value) { return String(value ?? "") === String(ROOMS_PROTO); }
 export const MAX_IDENTITIES = 128;

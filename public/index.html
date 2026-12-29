@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" type="image/png" href="icon.png">
-<!-- Generated from approved Free4Talk index sha256:24433a8d396395b6dc030a42d0ee4e9d6d020ec120a8089050c632e58678557d; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.4.1 -->
+<!-- Generated from approved Free4Talk index sha256:e4ee0e702348cf174b4bdbcad40b19f1f3a5eef9a7db453a15b195990417cd25; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.4.2 -->
 <title>Domino</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -470,6 +470,14 @@
   .cat-note{background:rgba(176,141,87,.14);border:1px solid rgba(176,141,87,.45);border-radius:10px;
     padding:8px 14px;margin-top:12px}
   .cat-sign{text-align:center;margin-top:22px;color:#8a6d3f;font-style:italic}
+  .learn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}
+  .learn-card{background:rgba(255,252,244,.68);border:1px solid rgba(176,141,87,.5);border-radius:12px;padding:10px 12px}
+  .learn-card b{color:#5c4126}.learn-card p{font-size:14.5px;line-height:1.85;margin:2px 0 0}
+  .catalog[dir=ltr] .learn-card p{line-height:1.55}
+  .learn-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0;counter-reset:learn}
+  .learn-step{background:rgba(176,141,87,.13);border:1px solid rgba(176,141,87,.45);border-radius:12px;padding:10px 12px}
+  .learn-step::before{counter-increment:learn;content:counter(learn);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#b08d57;color:#fff8ea;font-weight:700;margin-inline-end:7px}
+  .mode-list p{margin-bottom:5px}
 
   /* ---------- language: Arabic default, English optional ----------
      Per-player local choice only, never synced in game state. */
@@ -1838,6 +1846,55 @@
       width:min(58px,calc(26vw - 42px));min-width:0;
       max-width:min(58px,calc(26vw - 42px))}
   }
+
+  /* Clean name plates and flexible teams (2026-12-29): profile
+     names are centered inside one consistent brass-brown plate.
+     Free4Talk never sends name text to the app, so the official
+     profile frame remains; fixed context widths plus centered
+     ellipsis keep short and long names tidy in RTL and LTR. */
+  .f4t-name{border-radius:10px;border-color:rgba(176,141,87,.72);
+    background:linear-gradient(180deg,#3a2c1c,#241a10);
+    box-shadow:inset 0 1px 0 rgba(255,235,200,.14),0 1px 4px rgba(0,0,0,.28)}
+  .manage-card{width:min(460px,100%)}
+  .manage-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;column-gap:8px;row-gap:6px}
+  .manage-row>.f4t-avatar{width:28px;height:28px}
+  .manage-row>.f4t-name{width:100%;height:30px;min-width:0}
+  .manage-row>.manage-badge{justify-self:end}
+  .manage-row>.manage-badge~.manage-badge{grid-column:2;justify-self:start}
+  .manage-row>button{grid-column:3;justify-self:end;margin-inline-start:0}
+  .manage-row>.manage-confirm{grid-column:1/-1}
+  .manage-row.team-panel{display:block}
+  .team-hint{text-align:center;color:#d8c9a8;font-size:13px;line-height:1.6;margin:-2px 0 10px}
+  .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .team-card{border:1px solid rgba(212,175,55,.38);border-radius:13px;
+    padding:9px;background:rgba(255,233,168,.06);min-width:0}
+  .team-card h4{margin:0 0 8px;text-align:center;color:#ffe9a8;font-size:16px}
+  .manage-card .team-player{display:block;width:100%;min-height:42px;
+    padding:5px;margin:0 0 7px;border-radius:12px;background:rgba(0,0,0,.2)}
+  .manage-card .team-player:last-child{margin-bottom:0}
+  .manage-card .team-player.selected{outline:2px solid #e9c46a;
+    background:rgba(176,141,87,.28);box-shadow:0 0 0 3px rgba(233,196,106,.16)}
+  .team-player .f4t-name{display:block;width:100%;height:30px;pointer-events:none}
+  .dock .me-text{display:grid;gap:2px;justify-items:center}
+  .dock .me b{display:flex;align-items:center;gap:6px}
+  body .dock .me .f4t-name{width:118px;height:24px;flex:none}
+  #mecount{text-align:center;color:#d8c9a8}
+  .end-card .end-score-line{display:grid;grid-template-columns:minmax(0,1fr) 44px;
+    align-items:center;gap:14px}
+  .end-score-line .who{display:flex;align-items:center;gap:6px;min-width:0;width:100%}
+  .end-card .end-score-line .f4t-name{flex:1 1 auto;width:auto;min-width:0;
+    max-width:230px;height:30px}
+  .end-card h2 .f4t-name{width:min(220px,72vw);height:30px}
+  @media (max-width:420px){
+    .team-grid{gap:7px}.team-card{padding:7px}
+    .manage-row{grid-template-columns:auto minmax(0,1fr)}
+    .manage-row>.manage-badge,.manage-row>button{grid-column:2;justify-self:start}
+    .manage-row>.manage-badge~.manage-badge{grid-column:2}
+    body .dock .me .f4t-name{width:104px}
+    .end-card .end-score-line{grid-template-columns:minmax(0,1fr) 36px;gap:9px}
+  }
+
 
   /* Rooms manage table redesign: entered names are text, so
      fixed-width plates clipped them in RTL. Names wrap fully;
@@ -5591,78 +5648,113 @@ function nameCards(list,ar){
 function catalogHTML(){
   if(lang==="ar") return `
     <h2>قاموس القهوة</h2>
-    <div class="cat-sub">دومينو مصري كلاسيك · by Farouk</div>
+    <div class="cat-sub">اتعلمها في دقيقتين، والعبها بعقل لاعب قهوة · by Farouk</div>
     <div class="cat-lang"><button data-lang="ar" class="on">عربي</button><button data-lang="en">English</button></div>
-    <div class="cat-highlight"><h3>اللعب والحساب</h3>
-    <p>قطعة واحدة كل دور على طرف من الطرفين، والرقم اللي يلمس لازم يبقى زيه. اللي يخلّص أو يكسب القفلة بياخد نقط الخصوم، والماتش لأول فريق أو لاعب يوصل <b>101</b>.</p>
-    <p><b>في الفرق:</b> أي لاعب من الفريق الفائز يبدأ الجولة التالية، وأول لعبة تُقفل الافتتاح ويستمر الدور من مكانه. والمتحكم يرتب مين مع مين من إدارة الطاولة قبل الماتش.</p></div>
+    <div class="cat-highlight"><h3>الهدف ببساطة</h3>
+    <p>حط قطعة على طرف من الطرفين، والرقم اللي يلمس لازم يبقى زيه. خلّص قطعك قبل غيرك، أو اقفل الجولة وانت أخف إيد. النقط من إيد الخصوم، وأول واحد يوصل <b>101</b> يكسب الماتش.</p></div>
+    <h3>١ · افهم العدة</h3>
+    <div class="learn-grid">
+      <div class="learn-card"><b>28 قطعة</b><p>من الأبيض لحد الشيش. كل قطعة ليها نصين، وكل نص رقم من 0 ل6.</p></div>
+      <div class="learn-card"><b>كل رقم 7 مرات</b><p>الشيش مثلًا موجود في سبع أنصاص: مع الأبيض واليك والدو والسه والجهار والبيش، وكمان الدش 6-6. دي أهم معلومة للعد.</p></div>
+      <div class="learn-card"><b>البفة</b><p>القطعة اللي نصينها زي بعض، زي دبش 5-5. بتتحط بالعرض، وتوقيت نزولها بيفرق.</p></div>
+    </div>
+    <h3>٢ · دورك في 3 خطوات</h3>
+    <div class="learn-steps">
+      <div class="learn-step"><b>بص على الطرفين</b><p>الطاولة ليها بابين مفتوحين. شوف الرقم اللي على كل باب.</p></div>
+      <div class="learn-step"><b>طابق الرقم</b><p>العب قطعة فيها نفس الرقم، وحط النص اللي زيه على الباب. لو تقدر تلعب، لازم تلعب.</p></div>
+      <div class="learn-step"><b>وقفت؟</b><p>في اللعب والسحب اسحب من صف السحب لحد ما تلاقي لعبة. مفيش سحب؟ عدّي الدور.</p></div>
+    </div>
+    <p>أول جولة يفتح صاحب أعلى بفة، والدش أولهم. بعد كده كسبان الجولة اللي فاتت يفتح بأي قطعة. في الفرق أي واحد من الفريق الفائز يقدر يفتح، واللي يلعب الأول يقفل الافتتاح والدور يكمل من مكانه.</p>
+    <h3>٣ · فكر زي لاعب قهوة</h3>
+    <div class="learn-grid">
+      <div class="learn-card"><b>عد الباب</b><p>كل رقم ليه 7 أنصاص بس. لو شفت 6 شيش على الطاولة وفي إيدك السابع، الباب ده بقى في جيبك.</p></div>
+      <div class="learn-card"><b>راقب اللي بيعدي</b><p>اللي يعدي على باب معين غالبًا معندوش الرقم ده. افتكرها، واقفل عليه بيه تاني.</p></div>
+      <div class="learn-card"><b>ما ترميش البفة بدري</b><p>البفة تقيلة في الحساب وبتتحط بالعرض. انزل بيها لما تفتح لك باب، أو قبل ما تتقفل عليك.</p></div>
+      <div class="learn-card"><b>افتح واقفل بمزاجك</b><p>خلي الطرفين على أرقام معاك منها كتير، وابعد عن رقم الخصم بيحبه أو انت فاضي منه.</p></div>
+      <div class="learn-card"><b>خفف إيدك</b><p>لو القفلة قربت، انزل بالتقيل الأول. في القفلة أخف إيد هي اللي تكسب.</p></div>
+      <div class="learn-card"><b>في الفرق: كلام الطاولة</b><p>اتكلموا على المكشوف زي القهوة: شريكك يفهم انت قوي في أنهي باب من لعبك، من غير ما تكشفوا ورقكم لبعض.</p></div>
+    </div>
+    <h3>٤ · الحساب</h3>
+    <p>اللي يخلص قطعه ياخد مجموع اللي فاضل في إيد الخصوم. في الفرق نقط شريكك ما تتحسبش، الخصوم بس. القفلة لما محدش يعرف يلعب: أخف إيد تكسب وتاخد نقط الخصوم، والتعادل مفيهوش نقط. الماتش لأول واحد يوصل <b>101</b>.</p>
+    <h3>٥ · الأوضاع على السريع</h3>
+    <div class="mode-list">
+    <p><b>ضد الكمبيوتر:</b> 7 و7، و14 للسحب. اختار مبتدئ أو لاعب قهوة أو أسطى القهوة قبل الماتش.</p>
+    <p><b>لاعبين:</b> 7 و7، و14 للسحب. وقفت؟ اسحب لحد ما تلعب.</p>
+    <p><b>تلاتة:</b> كل واحد لوحده، البلاطة بره، 9 لكل واحد، ومفيش سحب.</p>
+    <p><b>أربعة · فريقين:</b> الشريك قدامك، 7 لكل واحد، وال28 كلهم بيتوزعوا. المتحكم يرتب مين مع مين من إدارة الطاولة قبل الماتش، ويدوس على أي اتنين يبدلهم.</p>
+    </div>
+    <h3>٦ · قواعد القهوة</h3>
+    <p><b>خمس بفات:</b> لو جالك خمس بفات أو أكتر قبل أول قطعة، قول «معايا خمس بفات يا نجم، وزّع تاني» وتتوزع الجولة من الأول. أو كمّل بإيدك، القرار قرارك.</p>
+    <p><b>خمسة من باب واحد:</b> دي بتتلعب عادي ومفيهاش إعادة. خمسة من نفس الرقم قوة وتحكم، مش إيد وحشة.</p>
+    <p><b>قفلة الفرق:</b> الأربعة بيصوتوا قبل الماتش: قفل على إيد، أخف إيد واحدة تكسب فريقها، ولا قفل على إيدين، مجموع الفريق الأقل يكسب. التعادل 2-2 يبقى قفل على إيد.</p>
+    <h3>أسماء على مزاج القهوة</h3>
+    <div class="cat-note"><p>الأسماء دي مش زينة: دي ريحة القهوة وطعم اللعبة. لما تقول «نزلت بالدش» أو «قفلت عليه بالبلاطة»، الجولة بيبقى ليها حكاية وضحكة، وبتفتكر الورق أسرع.</p></div>
     <h3>أسماء الأرقام</h3>
     <div class="name-grid">${NUM_NAMES.map(([nm,tr],v)=>
       `<div class="name-card"><div data-minitile="${v}"></div><div class="nm">${nm}</div>
        <div class="val">${v}</div></div>`).join("")}</div>
     <h3>البفات</h3>
     ${nameCards(DOUBLE_NAMES,true)}
-    <div class="cat-note"><p>خد بالك: دُش 6-6 هو أعلى بفة، وبَلَاطَة 0-0 هي البيضا.</p></div>
-    <h3>المسميات المصرية</h3>
-    <p><b>الدور:</b> لعبة لاعب واحد، قطعة واحدة على طرف من الطرفين، وبعدها الدور يروح للي بعده.</p>
-    <p><b>الجولة:</b> من توزيع الورق لحد ما حد يخلّص قطعه أو تبقى قفلة، وبعدها الورق كله يتقلب وتتحسب النقط.</p>
-    <p><b>الماتش:</b> مجموع الجولات كلها لحد ما حد يوصل <b>101</b>، وفي آخره بيبان الماتش خلص في كام جولة.</p>
-    <h3>الأوضاع</h3>
-    <p><b>ضد الكمبيوتر:</b> لوحدك قدام الكمبيوتر، سبع قطع لكل واحد، والسحب من الصف اللي على الجنب بالترتيب من الطرف المنور. مستوى الكمبيوتر مبتدئ أو لاعب قهوة أو أسطى القهوة، وكلهم بيلعبوا بنفس المعلومات اللي شايفينها على الطاولة، الفرق في الشطارة بس، والمستوى ثابت طول الماتش لحد 101 ويتغير قبل ماتش جديد بس. ولما الجولة تخلص كل الورق بيتقلب ويبان، وبعدها جولة جديدة.</p>
-    <p><b>لاعبين:</b> وش لوش، سبع قطع لكل واحد، و14 قطعة على ضهرها في صف السحب. مش عارف تلعب؟ اسحب بالترتيب من الطرف لحد ما تلاقي قطعة تنفع.</p>
-    <p><b>تلاتة:</b> كل واحد لوحده. بَلَاطَة بتتشال بره، وتسع قطع لكل واحد، ومفيش سحب. وقفت؟ عدّي.</p>
-    <p><b>أربعة · فريقين:</b> اتنين واتنين، الشريك قدامك، سبع قطع لكل واحد والـ28 كلهم بيتوزعوا. وقفت؟ عدّي.</p>
-    <h3>اللعب والحساب</h3>
-    <p>أول جولة بيفتح صاحب أعلى بفة، ودُش أولهم، وبعد كده اللي كسب الجولة اللي فاتت بيفتح بأي قطعة، وفي الفرق أي واحد من الفريق الفائز يقدر يفتح واللي يلعب الأول يقفل الافتتاح. البفة بتتحط بالعرض. كل دور قطعة واحدة على طرف من الطرفين، والرقم اللي يلمس لازم يبقى زيه. لو معاك قطعة تنفع لازم تلعبها، مفيش تعدية وانت تقدر.</p>
-    <p>الجولة بتخلص لما حد يخلّص قطعه، أو لما تبقى قفلة ومحدش يعرف يلعب. اللي يخلّص بياخد نقط اللي فاضلة في إيد الخصوم. في الفريقين نقط الشريك ما بتتحسبش، الخصوم بس. في القفلة أقل إيد هي اللي تكسب وتاخد نقط الخصوم، والتعادل مفيهوش نقط. الماتش لأول واحد يوصل <b>101</b>.</p>
-    <h3>إعادة التوزيع · خمس بفات</h3>
-    <p>لو جالك <b>خمس بفات أو أكتر</b> في إيدك، في أي وضع، وقبل ما تنزل أول قطعة، من حقك تقول: <b>«معايا خمس بفات يا نجم، وزّع تاني»</b> وتتوزع الجولة من الأول من غير ما النقط تتغير. ولو عايز تكمل بإيدك زي ما هي، كمّل, القرار قرار صاحب الإيد، والكمبيوتر كمان من حقه يطلبها. أول ما تتطلب، الرسالة بتظهر للكل مرة واحدة خمس ثواني، وبعدها التوزيع بيتعاد.</p>
-    <h3>خمسة من باب واحد</h3>
-    <p>لو جالك <b>خمس قطع من باب واحد</b>، يعني خمسة من نفس الرقم، دي <b>بتتلعب عادي ومفيهاش إعادة توزيع</b>, دي قوة وتحكم في الباب، مش إيد وحشة. الإعادة للخمس بفات بس.</p>
-    <h3>القفلة في الفريقين · تصويت</h3>
-    <p>قبل الماتش، الأربعة اللي بيلعبوا بيصوتوا: <b>قفل على إيد</b> يعني أخف إيد واحدة فريقها يكسب، ولا <b>قفل على إيدين</b> يعني مجموع إيدين كل فريق والأقل يكسب. الأغلبية تكسب، ولو التصويت 2-2 يبقى قفل على إيد، والقاعدة بتثبت طول الماتش. المشاهدين ما بيصوتوش. في الحالتين الفريق الكسبان بياخد نقط الفريق الخصم كاملة، والتعادل مفيهوش نقط.</p>
-    <h3>المشاهدين وكود الروم</h3>
-    <p>المشاهد بيتفرج على الطاولة والنتايج بس، ومش بيشوف إيد أي لاعب. تقدر تبدل بين لاعب ومتفرج من زرار فوق من غير ما تطلع وتدخل تاني، وبعد رسالة تأكيد. التحكم في بدء اللعب والإعدادات مع لاعب واحد بس، ولو اللي فاتح اللعبة متفرج التحكم بيروح للاعب من اللي بيلعبوا، واللي معاه التحكم يقدر يسلمه للاعب اللي بعده. اللي يطلع متفرج كرسيه بيفضى والكمبيوتر بيكمل مكانه، ولو كرسي فضي، المشاهد ما يدخلش مكانه غير بموافقة اللي بيلعبوا كلهم. وعلى الموقع المستقل، الروم ليها <b>كود من 6 أرقام</b> تبعته لصحابك يدخلوا بيه.</p>
-    <h3>التحكم</h3>
-    <p>امسك القطعة المنورة في إيدك واسحبها وحطها على الطرف المنور اللي ينفعها، وسيبها هتنطق مكانها. لو سيبتها في مكان غلط هترجع إيدك. والسحب: امسك القطعة اللي في طرف صف السحب المنور، هي بس اللي بتتسحب وبالترتيب.</p>
+    <div class="cat-note"><p>الدور لعبة واحدة، والجولة من التوزيع للحساب، والماتش جولات لحد 101.</p></div>
+    <h3>على الطاولة</h3>
+    <p>اسحب القطعة المنورة وحطها على الطرف المنور. المشاهد يشوف الطاولة والنتايج بس، مش إيد أي لاعب. لو لاعب مستني والكمبيوتر قاعد مكانه، زرار إعادة الماتش وتنزيل المستني بيبدأ ماتش جديد والمستني يقعد من الأول، مش يكمل إيد الكمبيوتر.</p>
+    <p>اللي يسيب مكانه ليه 60 ثانية يرجع. بعدها الكمبيوتر يكمل إيده باسم الكمبيوتر لحد آخر الجولة، والكرسي يفتح على أول الجولة اللي بعدها.</p>
+    <p><b>في الرومات:</b> ابعت كود الروم من 6 أرقام أو اللينك لصحابك. ولو صاحب الروم خرج أو عمل تحديث ومرجعش، اللعبة تتسلم للي بعده وتكمل، ما تقفش عليه.</p>
     <div class="cat-sign">دومينو · by Farouk</div>`;
   return `
     <h2>How to Play</h2>
-    <div class="cat-sub">Egyptian domino · by Farouk</div>
+    <div class="cat-sub">Learn it in two minutes, play it like a cafe regular · by Farouk</div>
     <div class="cat-lang"><button data-lang="ar">عربي</button><button data-lang="en" class="on">English</button></div>
-    <div class="cat-highlight"><h3>Play &amp; scoring</h3>
-    <p>One tile per turn on either open end, touching numbers must match. The finisher or blocked-round winner scores the opponents' pips. First to <b>101</b> wins the match.</p>
-    <p><b>Teams:</b> either player on the winning team may open the next round; the first play locks the opener and turn continues from that seat. The controller sets partners in Manage table before the match.</p></div>
+    <div class="cat-highlight"><h3>The goal, simply</h3>
+    <p>Play one tile on either open end, matching the touching number. Finish your tiles first, or block the round with the lightest hand. You score the opponents' remaining pips, and first to <b>101</b> wins the match.</p></div>
+    <h3>1 · Know the set</h3>
+    <div class="learn-grid">
+      <div class="learn-card"><b>28 tiles</b><p>From blank to six. Every tile has two halves, each from 0 to 6.</p></div>
+      <div class="learn-card"><b>Each number appears 7 times</b><p>Six, for example, is on seven halves: with blank, one, two, three, four, five, and on Dosh 6-6. This is the key to counting.</p></div>
+      <div class="learn-card"><b>Doubles</b><p>Both halves match, like Dabsh 5-5. They sit crosswise, and timing them matters.</p></div>
+    </div>
+    <h3>2 · Your turn in 3 steps</h3>
+    <div class="learn-steps">
+      <div class="learn-step"><b>Look at both ends</b><p>The chain has two open doors. Check the number on each.</p></div>
+      <div class="learn-step"><b>Match it</b><p>Play a tile holding that number, touching half to matching half. If you can play, you must.</p></div>
+      <div class="learn-step"><b>Stuck?</b><p>With a boneyard, draw until you can play. No boneyard? Pass.</p></div>
+    </div>
+    <p>The highest double opens the first round, Dosh first. After that, the previous winner opens with any tile. In teams, either winning teammate may open; the first play locks the opener and turn continues from that seat.</p>
+    <h3>3 · Think like a cafe player</h3>
+    <div class="learn-grid">
+      <div class="learn-card"><b>Count the suit</b><p>Each number has only 7 halves. See six sixes on the table and hold the seventh, and that door is yours.</p></div>
+      <div class="learn-card"><b>Watch the passes</b><p>A player who passes on an end probably has none of that number. Remember it and close on them again.</p></div>
+      <div class="learn-card"><b>Time your doubles</b><p>Doubles are heavy if you are caught with them. Play one when it opens your game, or before it gets trapped.</p></div>
+      <div class="learn-card"><b>Open and close ends</b><p>Steer both ends toward numbers you hold plenty of, away from numbers you lack or your opponent loves.</p></div>
+      <div class="learn-card"><b>Lighten your hand</b><p>If a block is coming, shed heavy tiles first. In a blocked round, the lowest hand wins.</p></div>
+      <div class="learn-card"><b>Teams: table talk</b><p>Talk openly, cafe style. Your partner reads your strong suit from your plays, without either of you revealing your hand.</p></div>
+    </div>
+    <h3>4 · Scoring</h3>
+    <p>The finisher scores every pip left with the opponents. In teams, only the opposing team counts, never your partner. Blocked means nobody can play: the lowest hand wins and scores the opponents' pips, and a tie scores nothing. First to <b>101</b> wins the match.</p>
+    <h3>5 · Modes, quickly</h3>
+    <div class="mode-list">
+    <p><b>Vs Computer:</b> 7 each and 14 to draw from. Pick Beginner, Cafe Player, or Ahwa Master before the match.</p>
+    <p><b>2 Players:</b> 7 each and 14 to draw from. Stuck? Draw until you can play.</p>
+    <p><b>3 Players:</b> everyone alone, Balata removed, 9 each, no boneyard.</p>
+    <p><b>4 Players · Teams:</b> partner opposite, 7 each, all 28 dealt. The controller arranges any pairing in Manage table before the match by tapping any two players to swap them.</p>
+    </div>
+    <h3>6 · Cafe rules</h3>
+    <p><b>Five doubles:</b> dealt five or more doubles before the first tile, say “Five doubles, champ, deal again” and the round is redealt. Or keep the hand. Your call.</p>
+    <p><b>Five of one suit:</b> it plays, no redeal. Five of one number is strength and control, not a broken hand.</p>
+    <p><b>Team block vote:</b> the four players vote before the match: lowest single hand wins for its team, or lowest team total wins. A 2-2 vote means lowest single hand.</p>
+    <h3>Names with cafe flavor</h3>
+    <div class="cat-note"><p>These names are not decoration: they are the smell of the cafe and the taste of the game. Say you dropped the Dosh or closed with the Balata, and the round gets a story, a laugh, and tiles you remember faster.</p></div>
     <h3>Number names</h3>
     <div class="name-grid">${NUM_NAMES.map(([nm,tr],v)=>
       `<div class="name-card"><div data-minitile="${v}"></div><div class="nm" dir="rtl" lang="ar">${nm}</div>
        <div class="tr">${tr}</div><div class="val">${v}</div></div>`).join("")}</div>
     <h3>The doubles</h3>
     ${nameCards(DOUBLE_NAMES,false)}
-    <div class="cat-note"><p>Note: Dosh 6-6 is the highest double; Balata 0-0 is the blank.</p></div>
-    <h3>Egyptian terms</h3>
-    <p><b>دور (turn):</b> one player plays one tile, then play passes to the next player.</p>
-    <p><b>دور (turn):</b> one player plays one tile.</p>
-    <p><b>جولة (round):</b> from the deal until someone finishes or the round is blocked, then every remaining tile flips and points are counted.</p>
-    <p><b>ماتش · جيم (match):</b> all the rounds together until someone reaches <b>101</b>. At the end, the game shows how many rounds the match took.</p>
-    <h3>Modes</h3>
-    <p><b>Vs Computer:</b> you alone against the computer, 7 tiles each, drawing in order from the glowing end of the side row. Pick Beginner, Café Player or Ahwa Master; every level plays from the same public information, only the skill changes. The level stays fixed for the whole match to 101 and can only be changed before a new match. When a round ends, every remaining tile flips face up, then a new round deals.</p>
-    <p><b>2 Players:</b> head to head, 7 tiles each, 14 face-down in the draw row. Can't play? Draw in order from the end until you can.</p>
-    <p><b>3 Players:</b> everyone alone. The Balata (0-0) is removed, 9 tiles each, no boneyard. Stuck? Pass.</p>
-    <p><b>4 Players · Teams:</b> two against two, partner opposite, 7 tiles each, all 28 dealt. Stuck? Pass.</p>
-    <h3>Play &amp; scoring</h3>
-    <p>First round: the highest double opens, Dosh first. After that, the previous round's winner opens with any tile; in teams either winning teammate may open and the first play locks it. Doubles sit crosswise. One tile per turn on either open end, touching numbers must match. If you can play, you must, no passing while you hold a playable tile.</p>
-    <p>A round ends when someone plays their last tile, or blocked (قفلة) when nobody can play. The finisher scores the pips left in the opponents' hands. In teams, only the opposing team's pips count, never your partner's. Blocked: the lowest hand wins and scores the opponents' pips; a tie scores nothing. First to <b>101</b> wins the match.</p>
-    <h3>Redeal · five doubles</h3>
-    <p>If you are dealt <b>five or more doubles</b> (بفات), in any mode, before the first tile is played, you may say <b>“Five doubles, champ, deal again”</b> and the round is redealt with the score unchanged. Or keep your hand and play on, the choice is the holder's, and the computer may claim it too. Once claimed, the message shows to everyone once for five seconds, then the redeal happens.</p>
-    <h3>Five of one suit</h3>
-    <p>Dealt <b>five tiles of one number</b> (خمسة من باب واحد)? <b>It plays, no redeal.</b> Holding the suit is strength and control, not a broken hand. Only five doubles redeal.</p>
-    <h3>Team block · the vote</h3>
-    <p>Before the match, the four seated players vote: <b>قفل على إيد</b> (blocked on one hand, the lowest single hand's team wins) or <b>قفل على إيدين</b> (blocked on both hands, the lowest team total wins). Majority wins; a 2-2 vote means قفل على إيد, and the rule stays fixed for the whole match. Viewers never vote. Either way the winning team scores the opposing team's full pips, and a tie scores nothing.</p>
-    <h3>Viewers &amp; room code</h3>
-    <p>A viewer watches the table and scores only, never any player's hand. You can switch between player and viewer with the top button, after a confirmation, without leaving and rejoining. Table control (starting and settings) belongs to one player only; if the person who opened the app is watching, control passes to a playing guest, who can hand it to the next player. A player who becomes a viewer opens their seat and the computer plays it; if a seat empties, a viewer takes it only with every playing player's approval. On the standalone site, each room has a <b>6-digit code</b> you send your friends to join.</p>
-    <h3>Controls</h3>
-    <p>Grab a highlighted tile in your hand, drag it onto a glowing open end, and let go, it snaps into place. Drop it anywhere else and it springs back. To draw, take the glowing end tile of the boneyard row, only that tile, always in order.</p>
+    <div class="cat-note"><p>A turn is one play, a round runs from deal to scoring, and a match is rounds to 101.</p></div>
+    <h3>At the table</h3>
+    <p>Drag a highlighted tile onto a glowing end. Viewers see the table and scores only, never a player's hand. If someone is waiting while the computer holds a seat, Restart and seat waiting player starts a fresh match with that player seated from the start, never continuing the computer's hand.</p>
+    <p>A player who leaves has 60 seconds to return. After that, the computer finishes the hand as Computer until the round ends, and the seat opens at the next round.</p>
+    <p><b>In Rooms:</b> send friends the 6-digit room code or link. If the room owner leaves or refreshes and does not return, the game is handed to the next player and continues.</p>
     <div class="cat-sign">Domino · by Farouk</div>`;
 }
 function renderCatalog(){
@@ -5784,7 +5876,7 @@ const F4T_ORIGIN=location.origin; /* Rooms transport, same engine */
 const F4T={active:false,embedded:true,readySent:false,booted:false,lastStartAt:0,partsSig:"",
   parentReady:false,me:null,participants:[],displayMode:"NORMAL",
   minimized:false,owner:false,ownerId:null,assignment:null,paused:false,
-  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,teamOrder:[],privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
+  started:false,modeKey:null,graceTimers:{},rejected:0,choices:{},myChoice:null,lobby:false,controllerId:null,controlReturnTo:null,lobbyInfo:null,lobbySig:"",roster:[],managePending:null,teamOrder:[],teamPickId:null,privateHand:null,helloRev:-1,gameSeq:0,gameId:null,bootDiag:"",participantsSeen:false,sessionId:null,ownerSession:null,ownerEpoch:0,seenOwnerEpoch:0,intentSeq:0,seenIntents:{},seenIntentQueue:[],ownerChanged:false};
 function f4tPost(msg){ roomsPost(msg); }
 function f4tSendReady(){
   /* Announce readiness once after the listener is registered.

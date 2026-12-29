@@ -300,7 +300,7 @@ test("client carries takeover, timers, device marker, v3.3.9 menu", () => {
     "roomsSnapshotAck", "roomsSnapshotRejected", "roomSnapPending",
     "roomSnapRetryTimer", "SNAPSHOT_REJECTED", "storedSnapSeq"])
     assert.ok(client.includes(needle), needle);
-  assert.ok(client.includes("Rooms v3.4.1"));
+  assert.ok(client.includes("Rooms v3.4.2"));
 });
 
 test("live failure regressions: epoch, overlay, fallback, ping, snapshot size", async () => {

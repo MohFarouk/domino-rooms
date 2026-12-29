@@ -558,7 +558,7 @@ replaceOnce(`    : L10n().meta[mode]);`,
   "lobby footer room code");
 replaceOnce(`if(BUILD==="free4talk"&&window.parent!==window){`,
   `if(BUILD==="free4talk"){ /* Rooms: wait for the shared table */`, "no solo fallback");
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.7 -->\n<title>`);
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.8 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

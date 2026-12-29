@@ -29,10 +29,19 @@ test("4p winning team either teammate opens, first locks direction",()=>{
 });
 test("team assignment and catalog in both clients",()=>{
  for(const html of [src,rooms]){
-  assert.match(html,/f4tTeamSwap/); assert.match(html,/teamSwap/);
-  assert.match(html,/cat-highlight/); assert.match(html,/أي لاعب من الفريق الفائز/);
-  assert.match(html,/either player on the winning team/);
-  assert.match(html,/hostRestartBtn/); assert.equal(html.split("</style>").length-1,1);
+  assert.match(rooms,/f4tTeamSwap/); assert.match(rooms,/teamSwap/);
+  assert.match(rooms,/cat-highlight/); assert.match(rooms,/أي لاعب من الفريق الفائز/);
+  assert.match(rooms,/either player on the winning team/);
+  assert.match(rooms,/hostRestartBtn/); assert.equal(html.split("</style>").length-1,1);
  }
  assert.match(rooms,/rooms-playing/);
+});
+
+test("team panel uses roster names for guest controller and swaps partners", () => {
+  assert.match(rooms, /rosterPlayers/);
+  assert.match(rooms, /الفريق الأول:/);
+  assert.match(rooms, /بدّل الفرق/);
+  assert.doesNotMatch(rooms, /الكراسي 1 و3/);
+  assert.match(rooms, /f4tTeamSwap\(ids\[1\],ids\[2\]\)/);
+  assert.match(rooms, /manageOverlay"\)\?\.classList\.contains\("open"\)\)\s*\n\s*f4tRenderManage/);
 });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" type="image/png" href="icon.png">
-<!-- Generated from approved Free4Talk index sha256:2c917d9a88b3af7766f4d018fc2ad959d06e54243e730a060fb46d4b66b03356; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.7 -->
+<!-- Generated from approved Free4Talk index sha256:24433a8d396395b6dc030a42d0ee4e9d6d020ec120a8089050c632e58678557d; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.8 -->
 <title>Domino</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -591,6 +591,11 @@
   .manage-badge.waiting{border-style:dashed;color:#f0d48a;background:rgba(176,141,87,.16)}
   .manage-badge.control{border-color:#d4af37;color:#ffe9a8;background:rgba(176,141,87,.22)}
   .manage-row button{margin-inline-start:auto;white-space:nowrap}
+  .team-panel{display:block;padding:12px}
+  .team-title{font-size:19px;font-weight:800;color:#e6c98a;text-align:center;margin-bottom:10px}
+  .team-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;font-size:18px;font-weight:800}
+  .team-line .f4t-name{width:170px;height:30px;font-size:18px}
+  .team-swap{margin-inline-start:0!important}
   .manage-confirm{flex-basis:100%;font-size:12.5px;color:#e8d9ae;line-height:1.55;display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(212,175,55,.22);margin-top:2px;padding-top:8px}
   .manage-confirm span{flex:1;min-width:180px}
   .manage-confirm button{margin-inline-start:0}
@@ -6174,10 +6179,17 @@ function f4tAdminRole(targetId,choice,actor){
   mpProceed(); return "player";
 }
 function f4tTeamOrderIds(){
-  const players=f4tAllParticipants().filter(x=>f4tChoiceOf(x.id)==="player").map(x=>x.id);
-  const ordered=[...(F4T.teamOrder||[]).filter(id=>players.includes(id)),
-    ...players.filter(id=>!(F4T.teamOrder||[]).includes(id))];
-  return ordered;
+  /* Owner knows choices directly; a guest controller only gets
+     roles in the roster, so use those or the panel shows one name
+     and swaps silently do nothing on the remote device. */
+  const rosterPlayers=(F4T.roster||[])
+    .filter(r=>r&&(r.role==="player"||r.role==="waiting")).map(r=>String(r.id));
+  const players=[...new Set([
+    ...f4tAllParticipants().filter(x=>f4tChoiceOf(x.id)==="player").map(x=>String(x.id)),
+    ...rosterPlayers])];
+  const saved=(F4T.teamOrder||[]).map(String);
+  return [...saved.filter(id=>players.includes(id)),
+    ...players.filter(id=>!saved.includes(id))];
 }
 function f4tTeamSwap(aId,bId,actor){
   if(!F4T.owner||MP||mode!=="4p"||!f4tIsControllerActor(actor||F4T.me?.id)) return false;
@@ -6199,25 +6211,30 @@ function f4tRenderManage(){
   list.innerHTML="";
   if(mode==="4p"&&!MP&&f4tIsController()){
     const ids=f4tTeamOrderIds().slice(0,4);
-    const panel=document.createElement("div"); panel.className="manage-row";
-    const title=document.createElement("span"); title.className="manage-badge control";
+    const panel=document.createElement("div"); panel.className="manage-row team-panel";
+    const title=document.createElement("div"); title.className="team-title";
     title.textContent=ar?"ترتيب الفرق قبل الماتش":"Teams before the match"; panel.appendChild(title);
-    ids.forEach((id,seat)=>{
-      const cell=document.createElement("span");
-      cell.appendChild(f4tProfileFrame(id,"name","f4t-name"));
-      const badge=document.createElement("span"); badge.className="manage-badge";
-      badge.textContent=(ar?"فريق ":"Team ")+((seat%2)+1); cell.appendChild(badge);
-      if(seat<ids.length-1){ const sw=document.createElement("button");
-        sw.textContent=ar?"بدّل مع اللي بعده":"Swap with next";
-        sw.addEventListener("click",()=>{
-          if(F4T.owner) f4tTeamSwap(id,ids[seat+1]);
-          else f4tIntent("teamSwap",{aId:id,bId:ids[seat+1]}); });
-        cell.appendChild(sw); }
-      panel.appendChild(cell);
+    [0,1].forEach(team=>{
+      const line=document.createElement("div"); line.className="team-line";
+      const label=document.createElement("span");
+      label.textContent=ar?(team?"الفريق التاني:":"الفريق الأول:"):(team?"Team 2:":"Team 1:");
+      line.appendChild(label);
+      [team,team+2].forEach((seat,i)=>{
+        if(ids[seat]==null) return;
+        if(i){ const plus=document.createElement("span"); plus.textContent="+"; line.appendChild(plus); }
+        line.appendChild(f4tProfileFrame(ids[seat],"name","f4t-name"));
+      });
+      panel.appendChild(line);
     });
-    const note=document.createElement("span"); note.className="manage-badge";
-    note.textContent=ar?"الكراسي 1 و3 فريق، و2 و4 فريق":"Seats 1 and 3 vs 2 and 4";
-    panel.appendChild(note); list.appendChild(panel);
+    if(ids.length===4){
+      const sw=document.createElement("button"); sw.className="team-swap";
+      sw.textContent=ar?"بدّل الفرق":"Swap teams";
+      sw.addEventListener("click",()=>{
+        if(F4T.owner) f4tTeamSwap(ids[1],ids[2]);
+        else f4tIntent("teamSwap",{aId:ids[1],bId:ids[2]}); });
+      panel.appendChild(sw);
+    }
+    list.appendChild(panel);
   }
   roster.forEach(row=>{
     const el=document.createElement("div"); el.className="manage-row";
@@ -6687,6 +6704,8 @@ function f4tOnMessage(event){
           document.querySelectorAll("#modes [data-mode]").forEach(x=>
             x.classList.toggle("on",x.dataset.mode===mode)); }
         f4tRenderStatus();
+        if(document.getElementById("manageOverlay")?.classList.contains("open"))
+          f4tRenderManage();
       }
       else if(inner.type==="STATE"&&inner.state){
         if(!f4tAcceptOwner(from,inner)||!f4tAcceptSession(inner,!MP)||

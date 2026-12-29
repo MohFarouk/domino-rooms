@@ -2,6 +2,12 @@
 
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
+## 3.3.8 - 2026-12-29
+
+- Team arrangement now shows both teams by player name,
+  updates live for a guest controller, and swaps partners
+  with one clear button. Partner stays opposite.
+
 ## 3.3.7 - 2026-12-29
 
 - Teams: either winning teammate may open the next round;

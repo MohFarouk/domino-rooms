@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to Domino Rooms. Dates are Africa/Cairo.
+
+## 3.3.3 — 2026-12-29 (live)
+
+Live at https://domino.mohfarouk.workers.dev/
+(`/api/health` returns `proto: 1`, `version: "3.3.3"`).
+The Worker was renamed to `domino` and the account subdomain
+shortened to `mohfarouk` for a shorter, clearer share link;
+the earlier `domino-rooms.moh-farouk-pro.workers.dev` address
+is retired and no longer routes.
+
+- End-of-round card: entered names render as themed text (gold
+  title, dark-on-cream score) instead of an invisible dark plate.
+- In-game room panel: current code and share link, copy code/link,
+  native share with copy fallback, leave room, and new room —
+  without reload or link editing.
+
+## 3.3.2 — 2026-12-29
+
+First public deployment on Cloudflare Workers free plan
+(at the since-retired longer address).
+(`/api/health` returns `proto: 1`, `version: "3.3.2"`).
+
+- Standalone rooms: six-digit codes, share links with the code
+  prefilled, entered names, play-or-spectate choice.
+- Same approved game as the Free4Talk version: modes 1 vs computer
+  / 2 / 3 / 4 teams, match to 101, Arabic/English, sounds,
+  computer levels and pacing.
+- Leaver rule: 60-second grace after leaving only, then the
+  computer finishes the hand under the computer name; the seat
+  opens only at the round boundary, never mid-round.
+- Privacy routing: public state carries no private hand; private
+  hands go to their one recipient; spectators receive no hand.
+- PROTO=1 handshake so stale cached clients are told to refresh
+  instead of joining with an old protocol.
+- Reconnect with capped backoff; READY announced on every socket;
+  identity-aware name fallback (an unknown opponent never shows
+  your name).

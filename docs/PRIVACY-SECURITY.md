@@ -18,14 +18,14 @@
   the broker deep-scans public payloads and rejects smuggled
   private data under any key.
 - A private hand is delivered only to its one named recipient.
-- Spectators receive the chain, names, scores, counts, and turn —
+- Spectators receive the chain, names, scores, counts, and turn -
   never hands. Hands are revealed only at round/match end, as
   the rules require.
 
 ## Trust model (read this)
 
 The room creator's browser is the game engine and necessarily
-holds the full match state — the same model as the Free4Talk
+holds the full match state - the same model as the Free4Talk
 version. The server enforces identity, permissions, protocol
 version, size/rate limits, and routing, so guests cannot forge
 state or read other hands through the broker. It is **not**

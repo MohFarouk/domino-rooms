@@ -86,6 +86,28 @@ replaceOnce(`  #lobbyBtn{display:none}`, `  #lobbyBtn{display:none}
    row, counts share a row with Name & room, host one row.
    No fifth auto-placed row. PC widths/heights match none. */
 const roomsLateCss = `
+
+  /* Rooms manage table redesign: entered names are text, so
+     fixed-width plates clipped them in RTL. Names wrap fully;
+     team cards are separate and any two players can be tapped
+     to swap, giving every pairing. */
+  .manage-card{width:min(460px,100%)}
+  .manage-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px}
+  .manage-row .f4t-avatar{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#4a3421;color:#ffe9a8;font-weight:800}
+  .manage-row>.f4t-name{width:auto!important;height:auto!important;min-width:0;padding:5px 10px;line-height:1.45;text-align:start;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:16px}
+  .manage-row .manage-badge{grid-column:2;justify-self:start}
+  .manage-row>button{grid-column:3;grid-row:1 / span 2;margin:0;min-height:40px}
+  .manage-confirm{grid-column:1 / -1}
+  .team-panel{display:block;padding:12px}
+  .team-title{font-size:19px;font-weight:800;color:#e6c98a;text-align:center}
+  .team-hint{text-align:center;color:#cbbd97;font-size:13px;line-height:1.6;margin:2px 0 10px}
+  .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .team-card{border:1px solid rgba(212,175,55,.38);border-radius:13px;padding:9px;background:rgba(255,233,168,.06);min-width:0}
+  .team-card h4{margin:0 0 8px;text-align:center;color:#ffe9a8;font-size:16px}
+  .team-player{display:block;width:100%;box-sizing:border-box;margin:6px 0!important;min-height:44px;padding:8px 10px!important;border-radius:11px!important;text-align:center;font-size:16px!important;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+  .team-player .f4t-name{width:auto!important;height:auto!important;padding:0;background:transparent;border:0;box-shadow:none;color:inherit;font:inherit;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  .team-player.selected{background:#b08d57!important;color:#241b10!important;border-color:#ffe9a8!important;box-shadow:0 0 0 2px rgba(255,233,168,.35)}
+  @media (max-width:380px){.team-grid{grid-template-columns:1fr}.manage-row{grid-template-columns:32px minmax(0,1fr)}.manage-row>button{grid-column:2;grid-row:auto;justify-self:start}}
   /* Late Rooms phone header/lobby + restart (Farouk) */
   #hostRestartBtn{background:#b08d57;color:#241b10;border-color:#f0dcae;font-weight:700}
   @media (max-width:620px){
@@ -513,6 +535,7 @@ function initLobby(){
     if(e.key==="Enter") document.getElementById("lobbyStart").click(); }));
   openLobby();
 }`;
+replaceOnce("    [0,1].forEach(team=>{\n      const line=document.createElement(\"div\"); line.className=\"team-line\";\n      const label=document.createElement(\"span\");\n      label.textContent=ar?(team?\"\u0627\u0644\u0641\u0631\u064a\u0642 \u0627\u0644\u062a\u0627\u0646\u064a:\":\"\u0627\u0644\u0641\u0631\u064a\u0642 \u0627\u0644\u0623\u0648\u0644:\"):(team?\"Team 2:\":\"Team 1:\");\n      line.appendChild(label);\n      [team,team+2].forEach((seat,i)=>{\n        if(ids[seat]==null) return;\n        if(i){ const plus=document.createElement(\"span\"); plus.textContent=\"+\"; line.appendChild(plus); }\n        line.appendChild(f4tProfileFrame(ids[seat],\"name\",\"f4t-name\"));\n      });\n      panel.appendChild(line);\n    });\n    if(ids.length===4){\n      const sw=document.createElement(\"button\"); sw.className=\"team-swap\";\n      sw.textContent=ar?\"\u0628\u062f\u0651\u0644 \u0627\u0644\u0641\u0631\u0642\":\"Swap teams\";\n      sw.addEventListener(\"click\",()=>{\n        if(F4T.owner) f4tTeamSwap(ids[1],ids[2]);\n        else f4tIntent(\"teamSwap\",{aId:ids[1],bId:ids[2]}); });\n      panel.appendChild(sw);\n    }", "    const hint=document.createElement(\"div\"); hint.className=\"team-hint\";\n    hint.textContent=ar?\"\u062f\u0648\u0633 \u0639\u0644\u0649 \u0644\u0627\u0639\u0628 \u0648\u0628\u0639\u062f\u064a\u0646 \u0644\u0627\u0639\u0628 \u062a\u0627\u0646\u064a \u0639\u0634\u0627\u0646 \u062a\u0628\u062f\u0644 \u0623\u0645\u0627\u0643\u0646\u0647\u0645 \u0648\u062a\u0639\u0645\u0644 \u0623\u064a \u0641\u0631\u064a\u0642\u064a\u0646.\"\n      :\"Tap one player, then another, to swap them and make any two teams.\";\n    panel.appendChild(hint);\n    const grid=document.createElement(\"div\"); grid.className=\"team-grid\";\n    if(!ids.includes(F4T.teamPickId)) F4T.teamPickId=null;\n    [0,1].forEach(team=>{\n      const card=document.createElement(\"div\"); card.className=\"team-card\";\n      const label=document.createElement(\"h4\");\n      label.textContent=ar?(team?\"\u0627\u0644\u0641\u0631\u064a\u0642 \u0627\u0644\u062a\u0627\u0646\u064a\":\"\u0627\u0644\u0641\u0631\u064a\u0642 \u0627\u0644\u0623\u0648\u0644\"):(team?\"Team 2\":\"Team 1\");\n      card.appendChild(label);\n      [team,team+2].forEach(seat=>{\n        if(ids[seat]==null) return;\n        const id=ids[seat], pick=document.createElement(\"button\");\n        pick.type=\"button\"; pick.className=\"team-player\"+(F4T.teamPickId===id?\" selected\":\"\");\n        pick.setAttribute(\"aria-pressed\",F4T.teamPickId===id?\"true\":\"false\");\n        pick.appendChild(f4tProfileFrame(id,\"name\",\"f4t-name\"));\n        pick.addEventListener(\"click\",()=>{\n          if(!F4T.teamPickId||F4T.teamPickId===id){\n            F4T.teamPickId=F4T.teamPickId===id?null:id; f4tRenderManage(); return;\n          }\n          const aId=F4T.teamPickId; F4T.teamPickId=null;\n          if(F4T.owner) f4tTeamSwap(aId,id);\n          else { f4tIntent(\"teamSwap\",{aId,bId:id}); f4tRenderManage(); }\n        });\n        card.appendChild(pick);\n      });\n      grid.appendChild(card);\n    });\n    panel.appendChild(grid);", "any-pair team arrangement");
 replaceOnce(`let standaloneRoomCode="";
 const playerName=()=>lang==="ar"?"لاعب 1":"Player 1";
 const teamJoin=()=>lang==="ar"?" و ":" and ";
@@ -558,7 +581,7 @@ replaceOnce(`    : L10n().meta[mode]);`,
   "lobby footer room code");
 replaceOnce(`if(BUILD==="free4talk"&&window.parent!==window){`,
   `if(BUILD==="free4talk"){ /* Rooms: wait for the shared table */`, "no solo fallback");
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.8 -->\n<title>`);
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.9 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

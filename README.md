@@ -8,7 +8,7 @@ domino with friends from any browser - no account, no install.
 
 > **Play:** https://domino.mohfarouk.workers.dev/
 >
-> **Status:** live on Cloudflare Workers (free plan), version 3.3.8.
+> **Status:** live on Cloudflare Workers (free plan), version 3.3.9.
 > The Free4Talk version of the same game lives separately at
 > https://github.com/MohFarouk/domino and is unaffected by this repo.
 

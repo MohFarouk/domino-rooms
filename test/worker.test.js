@@ -49,5 +49,5 @@ test("v3.3 claim validates code and health reports version", async () => {
   assert.equal(bad.status, 400);
   const worker = (await import("../src/worker.js")).default;
   const health = await worker.fetch(new Request("https://x/api/health"), {});
-  assert.equal((await health.json()).version, "3.3.8");
+  assert.equal((await health.json()).version, "3.3.9");
 });

@@ -2,6 +2,10 @@
 
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
+## 3.3.9 - 2026-12-29
+
+- Manage table names are fully visible and team arrangement allows tapping any two players to swap them before a four-player match, so every pairing is possible while partners stay opposite.
+
 ## 3.3.8 - 2026-12-29
 
 - Team arrangement now shows both teams by player name,

@@ -39,9 +39,20 @@ test("team assignment and catalog in both clients",()=>{
 
 test("team panel uses roster names for guest controller and swaps partners", () => {
   assert.match(rooms, /rosterPlayers/);
-  assert.match(rooms, /الفريق الأول:/);
-  assert.match(rooms, /بدّل الفرق/);
+  assert.match(rooms, /الفريق الأول/);
+  assert.doesNotMatch(rooms, /بدّل الفرق/);
   assert.doesNotMatch(rooms, /الكراسي 1 و3/);
-  assert.match(rooms, /f4tTeamSwap\(ids\[1\],ids\[2\]\)/);
+  assert.match(rooms, /team-grid/); assert.match(rooms, /teamPickId/); assert.match(rooms, /f4tTeamSwap\(aId,id\)/); assert.match(rooms, /teamSwap",\{aId,bId:id\}/);
   assert.match(rooms, /manageOverlay"\)\?\.classList\.contains\("open"\)\)\s*\n\s*f4tRenderManage/);
+});
+
+test("any two-player swap reaches every pairing, partners opposite",()=>{
+ const pairings=new Set();
+ for(let a=0;a<4;a++) for(let b=a+1;b<4;b++){
+  const order=["A","B","C","D"]; [order[a],order[b]]=[order[b],order[a]];
+  pairings.add([ [order[0],order[2]].sort().join(""), [order[1],order[3]].sort().join("") ].sort().join("|"));
+ }
+ assert.equal(pairings.size,3);
+ assert.match(rooms,/\.manage-row>\.f4t-name\{width:auto!important/);
+ assert.match(rooms,/overflow-wrap:anywhere/);
 });

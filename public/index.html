@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" type="image/png" href="icon.png">
-<!-- Generated from approved Free4Talk index sha256:24433a8d396395b6dc030a42d0ee4e9d6d020ec120a8089050c632e58678557d; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.8 -->
+<!-- Generated from approved Free4Talk index sha256:24433a8d396395b6dc030a42d0ee4e9d6d020ec120a8089050c632e58678557d; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.3.9 -->
 <title>Domino</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -1838,6 +1838,28 @@
       width:min(58px,calc(26vw - 42px));min-width:0;
       max-width:min(58px,calc(26vw - 42px))}
   }
+
+  /* Rooms manage table redesign: entered names are text, so
+     fixed-width plates clipped them in RTL. Names wrap fully;
+     team cards are separate and any two players can be tapped
+     to swap, giving every pairing. */
+  .manage-card{width:min(460px,100%)}
+  .manage-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px}
+  .manage-row .f4t-avatar{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#4a3421;color:#ffe9a8;font-weight:800}
+  .manage-row>.f4t-name{width:auto!important;height:auto!important;min-width:0;padding:5px 10px;line-height:1.45;text-align:start;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:16px}
+  .manage-row .manage-badge{grid-column:2;justify-self:start}
+  .manage-row>button{grid-column:3;grid-row:1 / span 2;margin:0;min-height:40px}
+  .manage-confirm{grid-column:1 / -1}
+  .team-panel{display:block;padding:12px}
+  .team-title{font-size:19px;font-weight:800;color:#e6c98a;text-align:center}
+  .team-hint{text-align:center;color:#cbbd97;font-size:13px;line-height:1.6;margin:2px 0 10px}
+  .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .team-card{border:1px solid rgba(212,175,55,.38);border-radius:13px;padding:9px;background:rgba(255,233,168,.06);min-width:0}
+  .team-card h4{margin:0 0 8px;text-align:center;color:#ffe9a8;font-size:16px}
+  .team-player{display:block;width:100%;box-sizing:border-box;margin:6px 0!important;min-height:44px;padding:8px 10px!important;border-radius:11px!important;text-align:center;font-size:16px!important;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+  .team-player .f4t-name{width:auto!important;height:auto!important;padding:0;background:transparent;border:0;box-shadow:none;color:inherit;font:inherit;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  .team-player.selected{background:#b08d57!important;color:#241b10!important;border-color:#ffe9a8!important;box-shadow:0 0 0 2px rgba(255,233,168,.35)}
+  @media (max-width:380px){.team-grid{grid-template-columns:1fr}.manage-row{grid-template-columns:32px minmax(0,1fr)}.manage-row>button{grid-column:2;grid-row:auto;justify-self:start}}
   /* Late Rooms phone header/lobby + restart (Farouk) */
   #hostRestartBtn{background:#b08d57;color:#241b10;border-color:#f0dcae;font-weight:700}
   @media (max-width:620px){
@@ -6214,26 +6236,36 @@ function f4tRenderManage(){
     const panel=document.createElement("div"); panel.className="manage-row team-panel";
     const title=document.createElement("div"); title.className="team-title";
     title.textContent=ar?"ترتيب الفرق قبل الماتش":"Teams before the match"; panel.appendChild(title);
+    const hint=document.createElement("div"); hint.className="team-hint";
+    hint.textContent=ar?"دوس على لاعب وبعدين لاعب تاني عشان تبدل أماكنهم وتعمل أي فريقين."
+      :"Tap one player, then another, to swap them and make any two teams.";
+    panel.appendChild(hint);
+    const grid=document.createElement("div"); grid.className="team-grid";
+    if(!ids.includes(F4T.teamPickId)) F4T.teamPickId=null;
     [0,1].forEach(team=>{
-      const line=document.createElement("div"); line.className="team-line";
-      const label=document.createElement("span");
-      label.textContent=ar?(team?"الفريق التاني:":"الفريق الأول:"):(team?"Team 2:":"Team 1:");
-      line.appendChild(label);
-      [team,team+2].forEach((seat,i)=>{
+      const card=document.createElement("div"); card.className="team-card";
+      const label=document.createElement("h4");
+      label.textContent=ar?(team?"الفريق التاني":"الفريق الأول"):(team?"Team 2":"Team 1");
+      card.appendChild(label);
+      [team,team+2].forEach(seat=>{
         if(ids[seat]==null) return;
-        if(i){ const plus=document.createElement("span"); plus.textContent="+"; line.appendChild(plus); }
-        line.appendChild(f4tProfileFrame(ids[seat],"name","f4t-name"));
+        const id=ids[seat], pick=document.createElement("button");
+        pick.type="button"; pick.className="team-player"+(F4T.teamPickId===id?" selected":"");
+        pick.setAttribute("aria-pressed",F4T.teamPickId===id?"true":"false");
+        pick.appendChild(f4tProfileFrame(id,"name","f4t-name"));
+        pick.addEventListener("click",()=>{
+          if(!F4T.teamPickId||F4T.teamPickId===id){
+            F4T.teamPickId=F4T.teamPickId===id?null:id; f4tRenderManage(); return;
+          }
+          const aId=F4T.teamPickId; F4T.teamPickId=null;
+          if(F4T.owner) f4tTeamSwap(aId,id);
+          else { f4tIntent("teamSwap",{aId,bId:id}); f4tRenderManage(); }
+        });
+        card.appendChild(pick);
       });
-      panel.appendChild(line);
+      grid.appendChild(card);
     });
-    if(ids.length===4){
-      const sw=document.createElement("button"); sw.className="team-swap";
-      sw.textContent=ar?"بدّل الفرق":"Swap teams";
-      sw.addEventListener("click",()=>{
-        if(F4T.owner) f4tTeamSwap(ids[1],ids[2]);
-        else f4tIntent("teamSwap",{aId:ids[1],bId:ids[2]}); });
-      panel.appendChild(sw);
-    }
+    panel.appendChild(grid);
     list.appendChild(panel);
   }
   roster.forEach(row=>{

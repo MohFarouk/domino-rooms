@@ -1,124 +1,60 @@
 # Domino Rooms
 
-**Egyptian Classic Domino by Farouk - standalone online rooms**
+**Egyptian classic domino by Farouk, standalone online rooms.** Arabic and English, phone and PC, no account and no install.
 
-Domino Rooms is the standalone version of Farouk's Domino: create a
-room, share its six-digit code or link, and play Egyptian classic
-domino with friends from any browser - no account, no install.
+**Play:** https://domino.mohfarouk.workers.dev/
 
-> **Play:** https://domino.mohfarouk.workers.dev/
->
-> **Status:** live on Cloudflare Workers (free plan), version 3.4.0.
-> The Free4Talk version of the same game lives separately at
-> https://github.com/MohFarouk/domino and is unaffected by this repo.
+![Table gameplay](docs/screenshots/rooms-table.png)
 
 ## How a room works
 
-1. Open the link, write your name, and leave the room code empty to
-   create a new room - or enter a friend's code to join theirs.
-2. Share the room code, or the link with the code already filled in
-   (`/?room=123456`), so friends only write their name.
-3. Choose to play or spectate, pick the mode, and start.
+1. Open the link, write your name, and leave the code empty to create a room, or enter a friend's six-digit code to join.
+2. Share the code or the room link. Friends write a name and choose play or spectate.
+3. Pick the mode and start. Rooms expire after two hours.
 
-Rooms expire after two hours. There is no account system: your name
-is only what you type for that room.
+![Lobby and share](docs/screenshots/rooms-lobby.png)
 
-## Features
+## Modes
 
-- Two players by default, solo against the computer, three players
-  each alone, and four players in two teams (partners opposite)
-- Spectators watch the table without receiving any player's hand
-- Arabic and English interface, Egyptian ahwa terminology, and the
-  illustrated in-game guide **قاموس القهوة / How to Play**
-- Drag a tile toward the end where it should be played
-- Turn lamp, scores, round and match result cards
-- Three computer levels: **مبتدئ / Beginner**, **لاعب قهوة / Café
-  Player**, **أسطى القهوة / Ahwa Master**, with deliberate pacing
-- Synthesized table sounds with a mute control; spectators hear the
-  game too
-- Responsive layout for phones and desktop
-- Reconnect support: refresh or drop and rejoin your seat with the
-  same browser session
+- Solo against the computer, three levels.
+- 2 players: 7 tiles each plus boneyard.
+- 3 players: 9 each, double blank sits out, no draw.
+- 4 players teams: all 28 tiles dealt, partners opposite.
+- Spectators watch without seeing hands. Short game option and synthesized sounds with mute.
 
-## Rules summary
+## Rules in short
 
-House rules following Egyptian ahwa play as chosen for this game;
-domino rules vary by place and group. The match is played to
-**101 points**. Full rules: [docs/RULES.md](docs/RULES.md).
+- The set has 28 tiles, blank to six. Every number appears in seven halves.
+- Match either open end. Doubles sit crosswise. No match: draw where the mode allows, otherwise pass.
+- Finish your tiles or block the table. The lightest hand wins the round and scores the opponents' remaining pips. First to 101 wins the match.
+- Cafe rules: five or more doubles in the opening hand may claim a redeal before the first tile. Five of one suit plays normally. A tied block vote locks the table.
+- Egyptian names: أبيض، يك، دو، سه، جهار، بيش، شيش, and doubles بلاطة، هبيك، دوبارة، دوسة، دورجي، دبش، دش.
 
-| Mode | Tiles | Boneyard |
-| --- | ---: | --- |
-| Against the computer | 7 each | Yes |
-| Two players | 7 each | Yes |
-| Three players | 9 each | No; 0-0 removed |
-| Four players, two teams | 7 each | No |
+![How to Play catalog](docs/screenshots/rooms-how-to-play.png)
 
-## Architecture
+## Table controls
 
-- **Cloudflare Worker** serves the static game client and the room
-  API (`/api/health`, `/api/rooms`, `/ws`).
-- **One Durable Object per room code** (SQLite-backed, WebSocket
-  Hibernation API) holds the room's connections and routing state.
-- The room creator's browser is the game engine, exactly as the
-  room owner's device is in the Free4Talk version. The server
-  assigns participant IDs, enforces who may send what, and routes
-  messages: guest intents go to the owner only, public state never
-  carries a private hand, and a private hand is delivered to its
-  one named recipient. Spectators never receive a hand.
-- This is not anti-cheat against a modified owner client: the
-  owner's device necessarily holds the full match state. See
-  [docs/PRIVACY-SECURITY.md](docs/PRIVACY-SECURITY.md).
-- If the room creator leaves, the match pauses until they
-  reconnect; ownership is not silently migrated.
+- Manage: tap any two players to swap them. Every pairing is reachable and partners stay opposite. Names are shown on team cards.
+- Team opener: either teammate may open the round. The first tile locks the opener.
+- Restart is controller only, with confirmation, while waiting for players.
+- Owner takeover: if the owner refreshes, there is an 18-second grace to return. If the owner leaves or does not return, an eligible guest takes over the table and play continues. A replaced owner returns as a viewer.
+- Same-device badge: seats joining from one browser or device are marked in Manage. Refresh returns to the same seat.
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+![Manage team arrangement](docs/screenshots/rooms-manage-teams.png)
 
-## Privacy
+![Phone layout](docs/screenshots/rooms-phone.png)
 
-- No account, registration, ads, analytics, or tracking added by
-  Domino Rooms
-- Entered names are length-limited and sanitized; they exist only
-  for the room's lifetime
-- Reconnect tokens are stored hashed on the server and in
-  `sessionStorage` in your browser
-- Cloudflare necessarily processes ordinary connection data under
-  its own policies
+## Run and deploy
 
-## Development
+Client is `public/index.html`. Server is a Cloudflare Worker with a Durable Object room relay in `src/`. Tests live in `test/`.
 
 ```sh
-npm ci
-npm test          # rebuilds the client and runs the test suite
-npm run dev       # local Worker via Wrangler
-npm run deploy    # deploy to Cloudflare (free plan)
+npm test
+npx wrangler deploy
 ```
 
-The client in `public/index.html` is generated by
-`tools/build-client.mjs` from the approved Free4Talk game build,
-with Rooms lobby/transport/name-entry patches only; the build fails
-if a patch target is missing or duplicated, so the approved rules,
-UI, and sound cannot drift silently. The generated client is
-committed prebuilt, so deployment needs no rebuild; rebuilding
-(`npm test` / `npm run build`) expects that approved Free4Talk
-build as a sibling checkout (`../free4talk/index.html`).
+## Tech and privacy
 
-Deployment notes: [docs/TESTING.md](docs/TESTING.md) and
-[CHANGELOG.md](CHANGELOG.md).
+Plain HTML, CSS, and JavaScript client. The room creator's browser runs the game engine; Cloudflare relays messages and holds a snapshot for takeover. Hands are routed only to their owner. Names are what players type for the room. No accounts, no tracking, no ads.
 
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Rules](docs/RULES.md)
-- [Privacy and security](docs/PRIVACY-SECURITY.md)
-- [Testing](docs/TESTING.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
-
-## License
-
-All rights reserved - see [LICENSE.md](LICENSE.md). The embedded
-Amiri font subset is under the SIL Open Font License 1.1.
-
-Creator and maintainer: **Farouk**.
+Free4Talk version: https://github.com/MohFarouk/domino

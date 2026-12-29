@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.1 - 2026-12-29
+
+- Fixed live owner takeover: engine epoch now follows the server epoch, per-message rejections no longer reopen the entry overlay, election falls back to an unconfirmed connected guest instead of stranding the room, guests ping so a due election runs even if an alarm is delayed, larger snapshots are accepted, and same-device detection also uses a cookie fallback. A full room is a fatal entry error with a clear message, and an oversize snapshot returns a targeted rejection so the engine stops retrying that exact state.
+
 All notable changes to Domino Rooms. Dates are Africa/Cairo.
 
 ## 3.4.0 - 2026-12-29

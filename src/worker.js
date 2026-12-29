@@ -56,7 +56,8 @@ export class DominoRoom {
     const connectedIds = this.sockets().map(x => x.attachment.id);
     const winner = electSuccessor({ connectedIds, joinSeq,
       snapshot: snapshot ? { controllerId: snapshot.controllerId,
-        seatedIds: snapshot.seatedIds, playerIds: snapshot.playerIds } : null,
+        seatedIds: snapshot.seatedIds, playerIds: snapshot.playerIds,
+        viewerIds: snapshot.viewerIds } : null,
       oldOwnerId: meta.ownerId });
     if (!winner) {
       meta.electionAt = now + 5000; /* retry when a seated player returns */
@@ -229,12 +230,32 @@ export class DominoRoom {
     if (++sender.count > 600) { ws.close(4008, "rate_limited"); return; }
     ws.serializeAttachment(sender);
     const parsed = parseClientMessage(typeof raw === "string" ? raw : "");
-    if (!parsed.ok) { this.send(ws, { cmd: "ERROR", error: parsed.error }); return; }
-    if (parsed.msg.cmd === "PING") { this.send(ws, { cmd: "PONG" }); return; }
-    const meta = await this.meta();
+    if (!parsed.ok) {
+      if (parsed.cmd === "SNAPSHOT") {
+        const meta = await this.meta();
+        const existing = await this.ctx.storage.get("snapshot");
+        this.send(ws, { cmd: "SNAPSHOT_REJECTED", error: parsed.error,
+          epoch: meta?.ownerEpoch || parsed.epoch,
+          snapSeq: parsed.snapSeq,
+          storedEpoch: existing?.epoch || null,
+          storedSnapSeq: existing?.snapSeq || 0 });
+      } else this.send(ws, { cmd: "ERROR", error: parsed.error });
+      return;
+    }
+    const meta0 = await this.meta();
+    if (parsed.msg.cmd === "PING") {
+      this.send(ws, { cmd: "PONG" });
+      if (meta0?.ownerAbsentSince && meta0.electionAt && now >= meta0.electionAt &&
+          sender.id !== meta0.ownerId) await this.elect(meta0, now);
+      return;
+    }
+    const meta = meta0;
     if (!meta || meta.expiresAt <= now) { ws.close(4002, "room_expired"); return; }
     meta.ownerEpoch = meta.ownerEpoch || 1;
-    if (parsed.msg.cmd === "READY") { this.send(ws, { cmd: "READY" }); this.broadcastList(meta); return; }
+    if (parsed.msg.cmd === "READY") { this.send(ws, { cmd: "READY" }); this.broadcastList(meta);
+      if (meta.ownerAbsentSince && meta.electionAt && now >= meta.electionAt &&
+          sender.id !== meta.ownerId) await this.elect(meta, now);
+      return; }
     if (parsed.msg.cmd === "LEAVE") {
       try { ws.close(1000, "leave"); } catch {}
       if (sender.id === meta.ownerId) await this.ownerGone(meta, true, now, sender.id);
@@ -264,6 +285,8 @@ export class DominoRoom {
         controllerId: typeof snap.controllerId === "string" ? snap.controllerId : null,
         seatedIds: Array.isArray(snap.seatedIds) ? snap.seatedIds.filter(x => typeof x === "string").slice(0, 4) : [],
         playerIds: Array.isArray(snap.playerIds) ? snap.playerIds.filter(x => typeof x === "string").slice(0, 32) : [],
+        viewerIds: snap.choices && typeof snap.choices === "object"
+          ? Object.keys(snap.choices).filter(id => snap.choices[id] === "viewer").slice(0, 32) : [],
         snapshot: snap });
       this.send(ws, { cmd: "SNAPSHOT_ACK", epoch: parsed.msg.epoch,
         snapSeq: parsed.msg.snapSeq });

@@ -242,8 +242,12 @@ let enteredName="", roomSocket=null, roomQueue=[], roomNames={}, roomReconnectTi
 let roomDeviceGroups={}, roomEpoch=0, roomSnapSeq=0, roomSnapSig="", roomSnapAt=0, roomSnapTimer=null, roomPendingRestore=null;
 let roomSnapAckSeq=0, roomSnapPending=null, roomSnapRetryTimer=null, roomSnapRetryMs=1200;
 const roomDeviceId=(()=>{ try{ let d=localStorage.getItem("classicDominoDevice");
-  if(!d){ d=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
-    localStorage.setItem("classicDominoDevice",d); } return d; }catch(e){ return ""; } })();
+  if(!d){ const m=document.cookie.match(/(?:^|; )classicDominoDevice=([^;]+)/);
+    d=m?decodeURIComponent(m[1]):""; }
+  if(!d) d=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
+  try{ localStorage.setItem("classicDominoDevice",d); }catch(e){}
+  try{ document.cookie="classicDominoDevice="+encodeURIComponent(d)+"; path=/; max-age=31536000; SameSite=Lax"; }catch(e){}
+  return d; }catch(e){ return ""; } })();
 try{ enteredName=cleanName(localStorage.getItem("classicDominoName")||""); }catch(e){}
 const playerName=()=>cleanName(enteredName)||(lang==="ar"?"انت":"You");
 const teamJoin=()=>lang==="ar"?" و ":" and ";
@@ -312,6 +316,9 @@ async function connectRoom(name,code,ownerToken){
         sessionStorage.setItem("dominoRoomToken:"+code,data.reconnectToken);
       if(data.cmd==="ME"){
         roomEpoch=data.ownerEpoch||roomEpoch;
+        if(typeof F4T!=="undefined"){ F4T.roomsEpoch=roomEpoch;
+          if(data.data&&data.data.role==="OWNER"&&F4T.ownerEpoch!==roomEpoch){
+            F4T.ownerEpoch=roomEpoch; F4T.sessionId=null; } }
         if(data.snapshot||data.ownerReclaim) roomPendingRestore=data;
         f4tOnMessage({source:window.parent,origin:location.origin,data});
         if(roomPendingRestore){ const pend=roomPendingRestore; roomPendingRestore=null;
@@ -325,15 +332,25 @@ async function connectRoom(name,code,ownerToken){
         roomDeviceGroups={};
         data.participants.forEach(p=>{ if(p&&p.id&&p.name) roomNames[p.id]=cleanName(p.name);
           if(p&&p.id&&p.deviceGroup) roomDeviceGroups[p.id]=p.deviceGroup; });
-        if(data.ownerEpoch) roomEpoch=data.ownerEpoch;
+        if(data.ownerEpoch){ roomEpoch=data.ownerEpoch;
+          if(typeof F4T!=="undefined") F4T.roomsEpoch=roomEpoch; }
         if(typeof F4T!=="undefined"&&F4T.me&&data.ownerId&&!F4T.owner)
           F4T.ownerId=data.ownerId;
         const manageOpen=document.getElementById("manageOverlay")?.classList.contains("open");
         f4tOnMessage({source:window.parent,origin:location.origin,data});
         if(manageOpen&&typeof f4tRenderManage==="function") f4tRenderManage();
         return; }
-      if(data.cmd==="ERROR"){ err.textContent=ar?"الروم مش متاحة، اتأكد من الكود.":"Room unavailable, check the code.";
-        document.getElementById("lobbyOverlay").classList.add("open"); return; }
+      if(data.cmd==="ERROR"){
+        /* Per-message rejections (stale epoch, owner-only,
+           oversize snapshot) are not room loss. Never reopen
+           the entry overlay for them or a live table looks
+           unavailable and entry gets stuck. */
+        if(["room_not_found","room_expired","bad_join","room_full"].includes(data.error)){
+          err.textContent=data.error==="room_full"
+            ?(ar?"الروم مليانة.":"This room is full.")
+            :(ar?"الروم مش متاحة، اتأكد من الكود.":"Room unavailable, check the code.");
+          document.getElementById("lobbyOverlay").classList.add("open"); }
+        return; }
       f4tOnMessage({source:window.parent,origin:location.origin,data});
     };
     ws.onclose=ev=>{
@@ -555,8 +572,11 @@ function roomsSnapshotRejected(data){
       roomSnapPending.snapSeq);
     roomSnapPending=null; roomSnapSig=""; roomSnapAt=0;
     clearTimeout(roomSnapRetryTimer); roomsSnapshotTick(); return; }
-  /* stale_epoch / owner_only: this device is no longer the
-     engine. Stop retrying; takeover messages drive the UI. */
+  /* snapshot_too_large: keep roomSnapSig so this exact state is
+     not resent in a loop; a later changed state may snapshot.
+     stale_epoch / owner_only: this device is no longer the
+     engine. Either way stop pending retry; takeover messages
+     drive the UI when ownership changed. */
   roomSnapPending=null; clearTimeout(roomSnapRetryTimer);
 }
 function roomsSnapshotTick(){
@@ -694,6 +714,7 @@ function roomsTakeover(data,code){
 }
 function roomsOwnerChanged(data){
   roomEpoch=data.ownerEpoch||roomEpoch;
+  if(typeof F4T!=="undefined") F4T.roomsEpoch=roomEpoch;
   roomSnapPending=null; clearTimeout(roomSnapRetryTimer);
   if(typeof F4T==="undefined") return;
   F4T.ownerId=data.ownerId; F4T.ownerChanged=true; F4T.seenOwnerEpoch=0;
@@ -782,7 +803,11 @@ function initLobby(){
     if(code&&code.length!==6){ errEl.textContent=ar?"كود الروم 6 أرقام بالظبط.":"The room code is exactly 6 digits."; return; }
     enteredName=nm; try{localStorage.setItem("classicDominoName",nm);}catch(e){}
     connectRoom(nm,code,""); };
-  setInterval(()=>{ syncRestartUi(); syncRoomsPlaying(); roomsSnapshotTick(); },600);
+  let roomPingTick=0;
+  setInterval(()=>{ syncRestartUi(); syncRoomsPlaying(); roomsSnapshotTick();
+    if(++roomPingTick>=8){ roomPingTick=0;
+      if(roomSocket&&roomSocket.readyState===1){
+        try{ roomSocket.send(JSON.stringify({cmd:"PING"})); }catch(e){} } } },600);
   syncRoomsPlaying();
   [nameEl,codeEl].forEach(el=>el.addEventListener("keydown",e=>{
     if(e.key==="Enter") document.getElementById("lobbyStart").click(); }));
@@ -879,7 +904,7 @@ if(html.split("MP.redeal.announcing=true").length-1!==4)
 html=html.replaceAll("MP.redeal.announcing=true",
   "MP.redeal.announcing=true; if(typeof F4T!==\"undefined\") F4T.redealDeadline=Date.now()+REDEAL_ANNOUNCE_MS");
 
-html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.4.0 -->\n<title>`);
+html = html.replace("<title>", `<!-- Generated from approved Free4Talk index sha256:${sourceHash}; Rooms lobby/transport/name-entry patches; approved game logic/UI preserved. Rooms v3.4.1 -->\n<title>`);
 writeFileSync(new URL("rooms-cloudflare/public/index.html", root), html);
 copyFileSync(new URL("free4talk/icon.png", root), new URL("rooms-cloudflare/public/icon.png", root));
 console.log(JSON.stringify({ sourceHash, bytes: Buffer.byteLength(html),

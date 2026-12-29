@@ -70,7 +70,7 @@ test("election: controller first, then join order, viewers never", () => {
   assert.equal(electSuccessor({ ...base, snapshot:
     { controllerId: "viewer", seatedIds: ["old", "a", "b"], playerIds: ["a", "b"] } }), "a");
   assert.equal(electSuccessor({ ...base, connectedIds: ["old", "viewer"], snapshot:
-    { controllerId: "viewer", seatedIds: ["old"], playerIds: [] } }), null);
+    { controllerId: "viewer", seatedIds: ["old"], playerIds: [], viewerIds: ["viewer"] } }), null);
   assert.equal(electSuccessor({ ...base, snapshot: null }), "viewer",
     "no snapshot yet: earliest guest takes a fresh lobby");
 });
@@ -300,5 +300,61 @@ test("client carries takeover, timers, device marker, v3.3.9 menu", () => {
     "roomsSnapshotAck", "roomsSnapshotRejected", "roomSnapPending",
     "roomSnapRetryTimer", "SNAPSHOT_REJECTED", "storedSnapSeq"])
     assert.ok(client.includes(needle), needle);
-  assert.ok(client.includes("Rooms v3.4.0"));
+  assert.ok(client.includes("Rooms v3.4.1"));
+});
+
+test("live failure regressions: epoch, overlay, fallback, ping, snapshot size", async () => {
+  const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(client.includes("F4T.roomsEpoch=roomEpoch"), "server epoch captured");
+  assert.ok(client.includes("Per-message rejections"), "ERROR does not reopen overlay");
+  assert.ok(client.includes('cmd:"PING"'), "guest ping drives due election");
+  assert.ok(client.includes("classicDominoDevice="), "device cookie fallback");
+  assert.equal(electSuccessor({ connectedIds: ["old", "guest"], joinSeq: { guest: 2 },
+    oldOwnerId: "old", snapshot: { controllerId: "old", seatedIds: ["old"],
+      playerIds: ["old"], viewerIds: [] } }), "guest",
+    "unconfirmed guest after stale snapshot still elected");
+  assert.equal(electSuccessor({ connectedIds: ["old", "viewer"], joinSeq: { viewer: 2 },
+    oldOwnerId: "old", snapshot: { seatedIds: ["old"], playerIds: ["old"],
+      viewerIds: ["viewer"] } }), null, "explicit viewer still excluded");
+  const big = { snapSeq: 1, seatedIds: [], playerIds: [], pad: "x".repeat(100000) };
+  assert.equal(parseClientMessage(snapMsg(1, 1, big)).ok, true,
+    "snapshot above message cap accepted");
+  assert.equal(parseClientMessage(JSON.stringify({ cmd: "MESSAGE", to: "x",
+    data: { type: "STATE", pad: "x".repeat(100000) } })).error, "message_size");
+  const { room, store, sockets } = fakeRoom();
+  const ownerToken = await claim(room);
+  const owner = await join(room, { name: "Farouk", token: ownerToken });
+  const guest = await join(room, { name: "Ahmed" });
+  await room.webSocketMessage(owner.ws, snapMsg(1, 1,
+    { snapSeq: 1, controllerId: owner.id, seatedIds: [owner.id],
+      playerIds: [owner.id], choices: { [owner.id]: "player" } }));
+  sockets.splice(sockets.indexOf(owner.ws), 1);
+  await room.webSocketClose(owner.ws);
+  store.get("meta").electionAt = Date.now() - 1;
+  await room.webSocketMessage(guest.ws, JSON.stringify({ cmd: "PING" }));
+  assert.equal(store.get("meta").ownerId, guest.id, "ping completes due takeover");
+  assert.ok(guest.ws.sent.some(m => m.cmd === "OWNER_ELECTED"));
+});
+
+test("Review notes: room_full fatal, oversize snapshot rejected", async () => {
+  const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(client.includes('"room_full"]'), "room_full is fatal entry error");
+  assert.ok(client.includes("This room is full."), "room_full has clear message");
+  assert.ok(client.includes("snapshot_too_large: keep roomSnapSig"),
+    "oversize rejection stops pending retry without resend loop");
+  const huge = { snapSeq: 9, seatedIds: [], playerIds: [], pad: "x".repeat(300000) };
+  const parsed = parseClientMessage(snapMsg(1, 9, huge));
+  assert.equal(parsed.ok, false);
+  assert.equal(parsed.error, "snapshot_too_large");
+  assert.equal(parsed.cmd, "SNAPSHOT");
+  assert.equal(parsed.epoch, 1);
+  assert.equal(parsed.snapSeq, 9);
+  const { room, store } = fakeRoom();
+  const ownerToken = await claim(room);
+  const owner = await join(room, { name: "Farouk", token: ownerToken });
+  await room.webSocketMessage(owner.ws, snapMsg(1, 9, huge));
+  assert.equal(owner.ws.sent.at(-1).cmd, "SNAPSHOT_REJECTED");
+  assert.equal(owner.ws.sent.at(-1).error, "snapshot_too_large");
+  assert.equal(owner.ws.sent.at(-1).snapSeq, 9);
+  assert.equal(store.get("snapshot"), undefined, "oversize snapshot not stored");
 });

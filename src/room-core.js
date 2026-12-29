@@ -1,8 +1,9 @@
 export const MAX_MESSAGE_BYTES = 65536;
+export const MAX_SNAPSHOT_BYTES = 262144;
 export const MAX_PARTICIPANTS = 32;
 export const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 export const OWNER_GRACE_MS = 18000;
-export const ROOMS_VERSION = "3.4.0";
+export const ROOMS_VERSION = "3.4.1";
 export const ROOMS_PROTO = 2;
 export function validProto(value) { return String(value ?? "") === String(ROOMS_PROTO); }
 export const MAX_IDENTITIES = 128;
@@ -19,12 +20,26 @@ export function makeRoomCode(random = Math.random) {
   return String(Math.floor(random() * 1000000)).padStart(6, "0");
 }
 export function parseClientMessage(raw) {
-  if (typeof raw !== "string" || new TextEncoder().encode(raw).length > MAX_MESSAGE_BYTES)
+  if (typeof raw !== "string") return { ok: false, error: "message_size" };
+  const bytes = new TextEncoder().encode(raw).length;
+  if (bytes > MAX_SNAPSHOT_BYTES) {
+    /* Identify an oversize snapshot from its small header without
+       parsing the whole payload, so the engine gets a targeted
+       SNAPSHOT_REJECTED and stops retrying the same state. */
+    const head = raw.slice(0, 2048);
+    if (/"cmd"\s*:\s*"SNAPSHOT"/.test(head)) {
+      const epoch = Number(head.match(/"epoch"\s*:\s*(\d+)/)?.[1]) || null;
+      const snapSeq = Number(head.match(/"snapSeq"\s*:\s*(\d+)/)?.[1]) || null;
+      return { ok: false, error: "snapshot_too_large", cmd: "SNAPSHOT", epoch, snapSeq };
+    }
     return { ok: false, error: "message_size" };
+  }
   let msg;
   try { msg = JSON.parse(raw); } catch { return { ok: false, error: "bad_json" }; }
   if (!msg || typeof msg !== "object" || Array.isArray(msg)) return { ok: false, error: "bad_shape" };
   if (msg.cmd === "READY" || msg.cmd === "PING" || msg.cmd === "LEAVE") return { ok: true, msg };
+  if (bytes > MAX_MESSAGE_BYTES && msg.cmd !== "SNAPSHOT")
+    return { ok: false, error: "message_size" };
   if (msg.cmd === "SNAPSHOT") {
     if (!Number.isInteger(msg.epoch) || msg.epoch < 1 ||
         !Number.isInteger(msg.snapSeq) || msg.snapSeq < 1 ||
@@ -135,7 +150,15 @@ export function electSuccessor({ connectedIds, joinSeq, snapshot, oldOwnerId }) 
     const seated = new Set(snapshot.seatedIds || []);
     const players = new Set(snapshot.playerIds || []);
     eligible = connected.filter(id => seated.has(id) || players.has(id));
-    if (!eligible.length) return null;
+    if (!eligible.length) {
+      /* A guest who joined after the last snapshot, or whose
+         joinChoice was lost, is unconfirmed, not a viewer. Never
+         strand the room: elect the earliest connected guest who
+         did not explicitly choose viewer. */
+      const viewers = new Set(snapshot.viewerIds || []);
+      eligible = connected.filter(id => !viewers.has(id));
+      if (!eligible.length) return null;
+    }
     if (snapshot.controllerId && eligible.includes(snapshot.controllerId))
       return snapshot.controllerId;
   }
